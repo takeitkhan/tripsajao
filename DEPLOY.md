@@ -82,3 +82,15 @@ dc exec -T db pg_dump -U propsaas_owner propsaas | gzip > /backup/propsaas-$(dat
 docker run --rm -v propsaas_media:/m -v /backup:/b alpine tar czf /b/media-$(date +%F).tgz -C /m .   # uploaded photos
 ```
 (The volume names start with the folder name; `docker volume ls` shows them.)
+
+---
+
+# Variant: the server already runs aaPanel / Apache / nginx (ports 80 and 443 are taken)
+
+Do NOT stop the panel's web server. It keeps ports 80/443 and the HTTPS certificates (issued in the panel). Our Caddy listens only on `127.0.0.1:8080`, and the panel forwards the platform domains to it. Agency websites are plain static files, so the panel serves them directly.
+
+1. Put the code outside any website folder (a website folder can expose `.env`): `rsync -a --exclude .user.ini /www/wwwroot/tripsajao.com/ /opt/propsaas/ && cd /opt/propsaas`
+2. In `.env` add: `COMPOSE_FILE=docker-compose.yml:deploy/docker-compose.prod.yml:deploy/docker-compose.behind-proxy.yml` (then plain `docker compose ...` uses all three files).
+3. Follow steps 3 and 4 above with plain `docker compose` instead of `dc`. Check with `curl -s -H "Host: api.tripsajao.com" http://127.0.0.1:8080/healthz`.
+4. In aaPanel, for each of `tripsajao.com` (+www), `app.`, `api.`, `business.`: add the site, get the Let's Encrypt certificate, then **Reverse proxy** to `http://127.0.0.1:8080` and turn on "send domain" (`$host`).
+5. For each agency website: add the site in aaPanel with SSL, then `./scripts/add_website.sh <template> <domain> <web_key> --to /www/wwwroot/<domain>`. The script refuses to overwrite a folder that already holds another website (set `FORCE=1` only after a backup).

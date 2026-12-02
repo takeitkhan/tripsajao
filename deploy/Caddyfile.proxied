@@ -1,0 +1,39 @@
+# Used when ANOTHER web server (aaPanel's Apache or nginx) already owns ports 80/443 and forwards our domains here.
+# Apache does the HTTPS; Caddy only speaks plain HTTP on 127.0.0.1:8080 and routes by domain name.
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+import {$SNIPPETS:/etc/caddy/snippets.caddy}
+
+http://{$DOMAIN}, http://www.{$DOMAIN} {
+	encode zstd gzip
+	import api
+	import marketplace
+}
+
+http://business.{$DOMAIN} {
+	encode zstd gzip
+	import api
+	import business
+}
+
+http://app.{$DOMAIN} {
+	encode zstd gzip
+	@platform_denied {
+		path /platform/* /api/v1/platform/*
+		not client_ip {$PLATFORM_ALLOW:0.0.0.0/0 ::/0}
+	}
+	respond @platform_denied "Not available from this address" 403
+	import api
+	import app
+}
+
+http://api.{$DOMAIN} {
+	encode zstd gzip
+	header Access-Control-Allow-Origin "*"
+	reverse_proxy {$API_UPSTREAM:api:8000}
+}

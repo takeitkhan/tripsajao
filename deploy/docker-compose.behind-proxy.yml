@@ -1,0 +1,7 @@
+# Third file, only when Apache/nginx (aaPanel) already uses ports 80 and 443.
+# Caddy is then reachable only from the server itself, on 127.0.0.1:8080; Apache forwards our domains to it.
+services:
+  gateway:
+    ports: !override ["127.0.0.1:8080:80"]
+    volumes:
+      - ./deploy/Caddyfile.proxied:/etc/caddy/Caddyfile:ro
