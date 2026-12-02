@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../core/base.css"><link rel="stylesheet" href="theme.css"></head>
+<body>
+<div data-ts="announce" class="announce" hidden></div>
+<header class="top"><div class="wrap bar"><a href="#/" data-ts="brand"></a><nav data-ts="menu-main"></nav><button data-ts="lang" type="button"></button></div></header>
+<main data-ts="view"></main>
+<template id="home">
+  <section class="hero"><div class="wrap hero-grid"><div><h1>Where to next?</h1><p class="lede">Group trips, houseboats and hill stays, booked in two minutes.</p>
+    <div data-ts-section="search"></div><div data-ts-section="types" class="pills"></div></div>
+    <div class="hero-art" data-ts="hero-image" aria-hidden="true"><span class="sticker">Seats go fast</span></div></div></section>
+  <section class="wrap block"><h2>Trips leaving soon</h2><div data-ts-section="trips" data-limit="6"></div></section>
+  <section class="wrap block"><h2>Places to stay</h2><div data-ts-section="stays" data-limit="6"></div></section>
+  <section class="wrap block"><h2>Photos from the road</h2><div data-ts-section="gallery" data-limit="8"></div></section>
+  <section class="wrap block"><h2>Travel notes</h2><div data-ts-section="blog" data-limit="3"></div></section>
+</template>
+<footer class="foot"><div class="wrap"><div class="foot-top"><div><a href="#/" data-ts="brand"></a><p data-ts="tagline"></p></div><div data-ts="menu-footer"></div><div><div data-ts="contact"></div><div data-ts="social"></div></div></div></div></footer>
+<script src="config.js"></script><script type="module" src="../core/site.js"></script>
+</body></html>

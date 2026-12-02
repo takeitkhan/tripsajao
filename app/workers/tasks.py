@@ -94,26 +94,95 @@ def send_email(to: str, subject: str, body: str, sender: str | None = None) -> N
         smtp.send_message(msg)
 
 
+def _phone_digits(phone: str | None) -> str | None:
+    """Bangladesh-friendly: 017... and +88017... both become 88017..."""
+    import re
+    d = re.sub(r"\D", "", phone or "")
+    if len(d) == 11 and d.startswith("01"):
+        d = "88" + d
+    return d if len(d) >= 10 else None
+
+
+@celery_app.task(name="app.workers.tasks.send_sms", autoretry_for=(OSError,), retry_backoff=True, max_retries=3)
+def send_sms(to: str, message: str) -> None:
+    """Sends one SMS through any HTTP gateway. SMS_URL may contain {to} and {message} (sent as a GET);
+    set SMS_METHOD=POST to send JSON {"to","message"} instead (SMS_TOKEN becomes a Bearer token)."""
+    import os
+    import httpx
+    from urllib.parse import quote
+    url = os.getenv("SMS_URL")
+    num = _phone_digits(to)
+    if not url or not num:
+        log.info("SMS not sent (no gateway or no valid number): %s", to)
+        return
+    if os.getenv("SMS_METHOD", "GET").upper() == "POST":
+        headers = {"Authorization": f"Bearer {os.getenv('SMS_TOKEN')}"} if os.getenv("SMS_TOKEN") else {}
+        r = httpx.post(url, json={"to": num, "message": message}, headers=headers, timeout=15)
+    else:
+        r = httpx.get(url.replace("{to}", quote(num)).replace("{message}", quote(message)), timeout=15)
+    if r.status_code >= 500:
+        raise OSError(f"SMS gateway error {r.status_code}")
+    if r.status_code >= 400:
+        log.warning("SMS gateway refused the message: %s %s", r.status_code, r.text[:200])
+
+
+def _notify_guest(info: dict, business: str, subject: str, text: str) -> None:
+    """Email and/or SMS, whichever the guest left. Nothing is sent when no email server or SMS gateway is set up."""
+    if info.get("email") and not str(info["email"]).endswith("@phone.tripsajao.com"):
+        send_email.delay(info["email"], subject, text, None)
+    if info.get("phone"):
+        send_sms.delay(info["phone"], text[:450])
+
+
 @celery_app.task(name="app.workers.tasks.send_booking_confirmation")
 def send_booking_confirmation(tenant_id: str, booking_id: str) -> None:
+    from app.models import Property, Unit
+
     async def run():
         async with system_session() as s:
             b = (await s.execute(select(Booking).where(Booking.id == UUID(booking_id), Booking.tenant_id == UUID(tenant_id)))).scalar_one_or_none()
             t = (await s.execute(select(Tenant).where(Tenant.id == UUID(tenant_id)))).scalar_one_or_none()
-            return (b, t)
-    b, t = asyncio.run(run())
-    if not b or not t:
+            pn = un = None
+            if b:
+                pn = (await s.execute(select(Property.name).where(Property.id == b.property_id))).scalar_one_or_none()
+                un = (await s.execute(select(Unit.unit_name).where(Unit.id == b.unit_id))).scalar_one_or_none()
+            return (b, t, pn, un)
+    b, t, pn, un = asyncio.run(run())
+    if not b or not t or b.status != "CONFIRMED":
         return
-    email = (b.customer_info_json or {}).get("email")
-    if email:
-        send_email.delay(email, f"Booking {b.booking_ref} confirmed - {t.name}",
-                         f"Hi {(b.customer_info_json or {}).get('name', '')},\n\nYour booking {b.booking_ref} "
-                         f"({b.check_in} to {b.check_out}) is confirmed. Paid {b.paid_amount} of {b.total_amount} {b.currency}.\n")
+    info = b.customer_info_json or {}
+    due = b.total_amount - b.paid_amount
+    text = (f"{t.name}: booking {b.booking_ref} confirmed. {pn or ''} {un or ''}, {b.check_in} to {b.check_out}. "
+            f"Paid {b.paid_amount} of {b.total_amount} {b.currency}" + (f", due {due}." if due > 0 else ", fully paid.") +
+            f"\nবুকিং {b.booking_ref} নিশ্চিত হয়েছে। ধন্যবাদ।")
+    _notify_guest(info, t.name, f"Booking {b.booking_ref} confirmed - {t.name}", f"Hi {info.get('name', '')},\n\n{text}\n")
+
+
+@celery_app.task(name="app.workers.tasks.send_event_confirmation")
+def send_event_confirmation(tenant_id: str, booking_id: str) -> None:
+    from app.models.tours import EventBooking, TourEvent
+
+    async def run():
+        async with system_session() as s:
+            b = (await s.execute(select(EventBooking).where(EventBooking.id == UUID(booking_id), EventBooking.tenant_id == UUID(tenant_id)))).scalar_one_or_none()
+            t = (await s.execute(select(Tenant).where(Tenant.id == UUID(tenant_id)))).scalar_one_or_none()
+            ev = (await s.execute(select(TourEvent).where(TourEvent.id == b.event_id))).scalar_one_or_none() if b else None
+            return (b, t, ev)
+    b, t, ev = asyncio.run(run())
+    if not b or not t or b.status != "CONFIRMED":
+        return
+    info = b.customer_info_json or {}
+    due = b.total_amount - b.paid_amount
+    title = getattr(ev, "title", "") or "event"
+    text = (f"{t.name}: booking {b.booking_ref} confirmed for {title}, {b.seats} seat(s). "
+            f"Paid {b.paid_amount} of {b.total_amount} {b.currency}" + (f", due {due}." if due > 0 else ", fully paid.") +
+            f"\nবুকিং {b.booking_ref} নিশ্চিত হয়েছে। ধন্যবাদ।")
+    _notify_guest(info, t.name, f"Booking {b.booking_ref} confirmed - {t.name}", f"Hi {info.get('name', '')},\n\n{text}\n")
 
 
 @celery_app.task(name="app.workers.tasks.channel_statements")
 def channel_statements() -> dict:
-    """Daily: write commission for checked-out reseller bookings, reverse it for cancelled ones, and make due statements."""
+    """Daily: write commission for checked-out agency partner bookings, reverse it for cancelled ones, and make due statements."""
     from app.services import settlement as st
 
     async def run():

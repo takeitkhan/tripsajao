@@ -1,0 +1,21 @@
+# Production overrides. Start with:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+# .env needs: DOMAIN=tripsajao.com  ACME_EMAIL=you@tripsajao.com  COOKIE_SECURE=true  and strong passwords/secrets.
+services:
+  api:
+    ports: []                    # only the gateway is public
+  db:
+    ports: []
+  redis:
+    ports: []
+  gateway:
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+      PLATFORM_ALLOW: ${PLATFORM_ALLOW:-0.0.0.0/0 ::/0}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/snippets.caddy:/etc/caddy/snippets.caddy:ro
+      - ./sites:/srv/sites:ro
+      - caddy_data:/data

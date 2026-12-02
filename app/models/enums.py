@@ -63,6 +63,7 @@ class CMSType(str, Enum):
     GALLERY = "GALLERY"
     PAGE = "PAGE"
     ANNOUNCEMENT = "ANNOUNCEMENT"
+    MENU = "MENU"
 
 
 class CMSStatus(str, Enum):

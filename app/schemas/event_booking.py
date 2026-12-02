@@ -94,4 +94,6 @@ class EventBookingOut(ORMModel):
     proofs_json: list[Any]
     payments_json: list[Any]
     cancel_reason: Optional[str]
+    source: str = "DIRECT"
+    platform_fee_amount: Decimal = Decimal("0")
     created_at: datetime

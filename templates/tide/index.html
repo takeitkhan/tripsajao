@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Houseboat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../core/base.css"><link rel="stylesheet" href="theme.css"></head>
+<body>
+<div data-ts="announce" class="announce" hidden></div>
+<header class="top"><div class="wrap bar"><a href="#/" data-ts="brand"></a><nav data-ts="menu-main"></nav><button data-ts="lang" type="button"></button></div></header>
+<main data-ts="view"></main>
+<template id="home">
+  <section class="hero"><div class="wrap hero-in"><div><p class="kicker" data-ts="tagline"></p><h1>Sleep on the water.</h1><p class="lede">Private cabins, a cook on board, and nothing on the horizon but sky. Check the dates, pick a cabin, hold it for ten minutes.</p>
+    <div data-ts-section="search"></div></div><div class="boat" data-ts="hero-image" aria-hidden="true"></div></div>
+    <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c120 40 240 40 360 0s240-40 360 0 240 40 360 0 240-40 360 0v50H0z" fill="var(--bg)"/></svg></section>
+  <section class="wrap block"><h2>Our boats</h2><div data-ts-section="stays" data-limit="6"></div></section>
+  <section class="wrap block"><h2>Out on the water</h2><div data-ts-section="gallery" data-limit="8"></div></section>
+  <section class="wrap block"><h2>Join a group trip</h2><div data-ts-section="trips" data-limit="3"></div></section>
+  <section class="wrap block"><h2>Stories</h2><div data-ts-section="blog" data-limit="3"></div></section>
+</template>
+<footer class="foot"><div class="wrap"><div class="foot-top"><div><a href="#/" data-ts="brand"></a><div data-ts="contact"></div></div><div data-ts="menu-footer"></div><div data-ts="social"></div></div></div></footer>
+<script src="config.js"></script><script type="module" src="../core/site.js"></script>
+</body></html>

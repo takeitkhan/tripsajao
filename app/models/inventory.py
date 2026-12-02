@@ -7,7 +7,7 @@ from sqlalchemy import Boolean, CheckConstraint, ForeignKeyConstraint, Integer, 
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, Money, created_col, enum_col, pk, tenant_fk, updated_col
+from app.models.base import Base, Money, TZ, created_col, enum_col, pk, tenant_fk, updated_col
 from app.models.enums import PropertyType, UnitStatus, UnitType
 
 
@@ -16,6 +16,7 @@ class Property(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_properties_tenant_id_id"),  # target for composite FKs
         UniqueConstraint("tenant_id", "slug", name="uq_properties_tenant_slug"),
+        CheckConstraint("verified IS NULL OR verified IN ('TRIP_SAJAO','REFERRAL')", name="verified"),
     )
 
     id: Mapped[uuid.UUID] = pk()
@@ -23,7 +24,22 @@ class Property(Base):
     type: Mapped[PropertyType] = enum_col(PropertyType)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), nullable=False)
-    location: Mapped[Optional[str]] = mapped_column(String(300))
+    location: Mapped[Optional[str]] = mapped_column(String(300))              # the area or address the owner writes
+    city: Mapped[Optional[str]] = mapped_column(String(120))                  # the main city or place, chosen from the suggestions
+    country: Mapped[Optional[str]] = mapped_column(String(80))
+    getting_there: Mapped[Optional[str]] = mapped_column(String(1200))        # how far from a well-known place and how to get there
+    # Set only by the super admin: TRIP_SAJAO (checked by Trip Sajao) or REFERRAL (vouched for by someone Trip Sajao trusts), and the marketplace hide switch
+    verified: Mapped[Optional[str]] = mapped_column(String(12))
+    verified_at: Mapped[Optional[datetime]] = mapped_column(TZ)
+    verified_note: Mapped[Optional[str]] = mapped_column(String(300))
+    market_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    market_hidden_reason: Mapped[Optional[str]] = mapped_column(String(300))
+    # The owner switch: when on, B2B Partners and Agency Partners can see this property (with its rates) and ask to sell it
+    open_to_partners: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    # A "rate card" is a place the agency sells but that is NOT on Trip Sajao: only room types, rates and photos are kept so a price sheet (PDF) can go to a client.
+    # It is never shown on the marketplace or showcase and cannot be booked live. rate_card_json: {contact, valid_until, inclusions, terms, notes}
+    is_rate_card: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    rate_card_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     # description, amenities[] (custom-icon facilities), media[] (photos/videos), address, extra
     metadata_json: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, nullable=False, default=dict,
                                                           server_default=text("'{}'::jsonb"))

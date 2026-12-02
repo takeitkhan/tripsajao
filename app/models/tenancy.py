@@ -1,8 +1,9 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Optional
 
-from sqlalchemy import Boolean, String, UniqueConstraint, text
+from sqlalchemy import Boolean, Numeric, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -18,6 +19,8 @@ class Tenant(Base):
     domain: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     api_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     api_secret_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    # Browser-safe key (web_...) for ready-made websites: no secret, only PUBLIC_SCOPES, only from the allowed website addresses (settings_json["site_origins"])
+    public_key: Mapped[Optional[str]] = mapped_column(String(64), unique=True)
     api_scopes: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     # deposit_percent, hold_seconds, min_payout, timezone, attribution_model, company{}, path templates ...
     settings_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
@@ -29,6 +32,13 @@ class Tenant(Base):
     limits_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     # who registered: owner name, phone, country, business type, how they joined
     profile_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    # Trip Sajao marketplace: NONE | PENDING (asked to join) | APPROVED | SUSPENDED. The fee is a percent of the money the agency has verified.
+    market_status: Mapped[str] = mapped_column(String(10), nullable=False, default="NONE", server_default=text("'NONE'"))
+    market_slug: Mapped[Optional[str]] = mapped_column(String(60), unique=True)
+    market_fee_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=10, server_default=text("10"))
+    market_blurb: Mapped[Optional[str]] = mapped_column(String(400))
+    market_pay_info: Mapped[Optional[str]] = mapped_column(String(600))      # "bKash 01XXXXXXXXX (personal)" shown to guests who book
+    market_requested_at: Mapped[Optional[datetime]] = mapped_column(TZ)
     created_at: Mapped[datetime] = created_col()
 
     users: Mapped[list["User"]] = relationship(viewonly=True, lazy="raise")

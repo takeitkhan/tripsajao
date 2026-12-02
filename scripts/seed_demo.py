@@ -131,6 +131,9 @@ class Seeder:
         tid = next((t["id"] for t in self.c.get("/api/v1/platform/tenants", headers=self.P, params={"q": a["domain"]}).json()["items"] if t["domain"] == a["domain"]), None)
         if tid:                                                  # show these demo businesses on the public website
             self.c.post(f"/api/v1/platform/tenants/{tid}/showcase", headers=self.P, params={"enabled": "true"})
+            if AGENCIES.index(a) < 3:                            # three of the four sell on the Trip Sajao marketplace (the fourth shows the opt-in)
+                self.c.post("/api/v1/market/me/join", headers=A, json={"blurb": f"{a['name']} runs stays and group trips across Bangladesh.", "pay_info": f"{a['mfs'][0]} {a['mfs'][1]} (personal)"})
+                self.c.post(f"/api/v1/platform/market/{tid}/status", headers=self.P, json={"status": "APPROVED", "fee_percent": "10"})
         if not fresh and self.c.get("/api/v1/properties", headers=A).json()["total"] > 0:
             print(f"- {a['name']}: already filled - skipped")
             a["props"] = {p["slug"]: p for p in self.c.get("/api/v1/properties", headers=A, params={"limit": 100}).json()["items"]}

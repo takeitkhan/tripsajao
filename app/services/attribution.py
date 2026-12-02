@@ -18,7 +18,7 @@ def read_referral_token(request: Request) -> str | None:
     return request.cookies.get(settings.referral_cookie_name) or request.headers.get(REF_HEADER)
 
 
-async def resolve_partner(session: AsyncSession, tenant_id: UUID, request: Request) -> Partner | None:
+async def resolve_partner(session: AsyncSession, tenant_id: UUID, request: Request, *, rooms_only: bool = False) -> Partner | None:
     data = open_referral(read_referral_token(request), settings.referral_cookie_days * 86400)
     if not data or data.get("t") != str(tenant_id):          # cookie minted for another tenant -> ignore
         return None
@@ -26,6 +26,9 @@ async def resolve_partner(session: AsyncSession, tenant_id: UUID, request: Reque
         partner_id = UUID(data["p"])
     except (KeyError, ValueError):
         return None
-    return (await session.execute(
+    partner = (await session.execute(
         select(Partner).where(Partner.id == partner_id, Partner.tenant_id == tenant_id, Partner.is_active.is_(True))
     )).scalar_one_or_none()
+    if partner is not None and partner.account_id is not None and not rooms_only:
+        return None                    # hub partners sell only the room properties they were approved for, not events
+    return partner

@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../core/base.css"><link rel="stylesheet" href="theme.css"></head>
+<body>
+<div data-ts="announce" class="announce" hidden></div>
+<header class="top"><div class="wrap bar"><a href="#/" data-ts="brand"></a><nav data-ts="menu-main"></nav><button data-ts="lang" type="button"></button></div></header>
+<main data-ts="view"></main>
+<template id="home">
+  <section class="hero" data-ts="hero-image"><div class="hero-shade"></div><div class="wrap hero-in">
+    <p class="kicker" data-ts="tagline"></p>
+    <h1>Trips worth<br>leaving home for.</h1>
+    <p class="lede">Small groups, real guides, no surprises on the bill. Pick a date and pack a bag.</p>
+    <a class="btn big" href="#/trips">See upcoming trips</a></div></section>
+  <section class="wrap block"><div class="block-head"><h2>Leaving soon</h2><a href="#/trips">See all trips</a></div><div data-ts-section="trips" data-limit="3" class="feature"></div></section>
+  <section class="band"><div class="wrap"><h2>Need a room first?</h2><div data-ts-section="search"></div></div></section>
+  <section class="wrap block"><div class="block-head"><h2>Where you'll sleep</h2><a href="#/stays">All stays</a></div><div data-ts-section="stays" data-limit="6"></div></section>
+  <section class="wrap block"><div class="block-head"><h2>Notes from the road</h2><a href="#/blog">Read the blog</a></div><div data-ts-section="blog" data-limit="3"></div></section>
+</template>
+<footer class="foot"><div class="wrap"><div class="foot-top"><div><a href="#/" data-ts="brand"></a><p data-ts="tagline" class="muted"></p></div><div data-ts="menu-footer"></div><div><div data-ts="contact"></div><div data-ts="social"></div></div></div></div></footer>
+<script src="config.js"></script><script type="module" src="../core/site.js"></script>
+</body></html>

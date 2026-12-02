@@ -10,10 +10,10 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import SessionLocal, bind_tenant
+from app.core.db import PlatformSession, SessionLocal, bind_tenant
 from app.core.deps import Principal, TenantContext, tenant_by_domain, tenant_by_id
 from app.core.redis import get_redis
 from app.models import ChannelAgreement, ChannelAgreementProperty, Property
@@ -42,6 +42,31 @@ async def find_business(session: AsyncSession, domain: str):
     return t
 
 
+async def check_requested(owner_id: UUID, ids: list[UUID]) -> list[str]:
+    """The properties an agency partner asks for must be open to partners. Returns their ids as text."""
+    if not ids:
+        return []
+    async with PlatformSession() as s:
+        ok = {r[0] for r in (await s.execute(text("""SELECT id FROM properties WHERE tenant_id = :t AND id = ANY(CAST(:ids AS uuid[])) AND is_active AND open_to_partners
+                                                     AND NOT is_rate_card AND NOT market_hidden"""), {"t": str(owner_id), "ids": [str(i) for i in ids]})).all()}
+    if {UUID(str(i)) for i in ids} - {UUID(str(i)) for i in ok}:
+        raise HTTPException(422, "One of the properties is not open to partners.")
+    return [str(i) for i in ids]
+
+
+async def applicant_profile(tenant_id: UUID) -> dict:
+    """What the owner may check before saying yes: the asking business's own profile."""
+    async with PlatformSession() as s:
+        row = (await s.execute(text("SELECT name, domain, created_at, settings_json FROM tenants WHERE id = :t"), {"t": str(tenant_id)})).mappings().first()
+    if row is None:
+        return {}
+    st = row["settings_json"] or {}
+    c, b = st.get("company") or {}, st.get("business") or {}
+    prof = {**c, **b}
+    keep = ("legal_name", "business_type", "established_year", "owner_name", "owner_phone", "owner_email", "license_no", "license_expiry", "tin", "bin", "phone", "email", "address", "website", "logo_url", "tagline")
+    return {"name": row["name"], "domain": row["domain"], "joined": row["created_at"].date().isoformat(), **{k: prof.get(k) for k in keep if prof.get(k)}}
+
+
 def side(ctx: TenantContext, ag: ChannelAgreement) -> str:
     return "OWNER" if ag.supplier_tenant_id == ctx.tenant.id else "RESELLER"
 
@@ -51,7 +76,7 @@ async def get_agreement(ctx: TenantContext, agreement_id: UUID, *, as_side: str 
     if ag is None or ctx.tenant.id not in (ag.supplier_tenant_id, ag.reseller_tenant_id):
         raise HTTPException(404, "Agreement not found")
     if as_side and side(ctx, ag) != as_side:
-        raise HTTPException(403, "Only the owner of the rooms can do that." if as_side == "OWNER" else "Only the reseller can do that.")
+        raise HTTPException(403, "Only the owner of the rooms can do that." if as_side == "OWNER" else "Only the agency partner can do that.")
     return ag
 
 
@@ -92,7 +117,7 @@ async def owner_scope(owner_id: UUID, *, required: bool = True):
 
 
 async def sellable(ctx: TenantContext, agreement_id: UUID) -> tuple[ChannelAgreement, dict[UUID, ChannelAgreementProperty]]:
-    """The reseller's ACTIVE agreement and the properties it covers."""
+    """The agency partner's ACTIVE agreement and the properties it covers."""
     ag = await get_agreement(ctx, agreement_id, as_side="RESELLER")
     if ag.status == "PAUSED":
         raise HTTPException(409, f"{ag.supplier_name} has paused selling for now.")
@@ -116,7 +141,14 @@ async def agreement_out(ctx: TenantContext, ag: ChannelAgreement, grants: list[C
                     names = {i: n for i, n in (await oc.session.execute(select(Property.id, Property.name).where(
                         Property.tenant_id == oc.tenant.id, Property.id.in_(ids)))).all()}
     waiting = {"REQUESTED": "OWNER", "INVITED": "RESELLER"}.get(ag.status)
-    return AgreementOut(
+    asked = [UUID(str(i)) for i in (ag.requested_json or [])]
+    asked_names: dict[UUID, str] = {}
+    if asked:
+        async with PlatformSession() as ps:
+            asked_names = {r[0]: r[1] for r in (await ps.execute(text("SELECT id, name FROM properties WHERE tenant_id = :t AND id = ANY(CAST(:ids AS uuid[]))"),
+                                                                 {"t": str(ag.supplier_tenant_id), "ids": [str(i) for i in asked]})).all()}
+    applicant = await applicant_profile(ag.reseller_tenant_id) if me == "OWNER" and ag.status == "REQUESTED" else None
+    return AgreementOut(requested_properties=[{"id": str(i), "name": asked_names.get(i, "Removed property")} for i in asked], applicant=applicant,
         id=ag.id, role=me, counterpart=ag.reseller_name if me == "OWNER" else ag.supplier_name, status=ag.status, initiated_by=ag.initiated_by,
         awaiting=None if waiting is None else ("YOU" if waiting == me else "THEM"),
         commission_type=ag.commission_type, commission_value=ag.commission_value, settlement_mode=ag.settlement_mode, settlement_day=ag.settlement_day,

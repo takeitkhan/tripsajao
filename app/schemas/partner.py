@@ -49,6 +49,7 @@ class PartnerOut(ORMModel):
     vanity_code: str
     is_active: bool
     short_link: str | None = None
+    account_id: UUID | None = Field(default=None, description="Set when the partner signed up on the partner hub; commission is then set per property")
 
 
 class LedgerEntryOut(ORMModel):

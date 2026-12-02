@@ -181,6 +181,11 @@ async def verify(booking_id: UUID, payment_id: str, body: PaymentDecision, ctx: 
     await ctx.session.flush()
     await svc.sync_event_commission(ctx.session, b)
     await ctx.session.refresh(b)
+    try:    # after the request has been saved; the short delay covers the commit
+        from app.workers.celery_app import celery_app
+        celery_app.send_task("app.workers.tasks.send_event_confirmation", args=[str(ctx.tenant.id), str(b.id)], countdown=5)
+    except Exception:  # noqa: BLE001
+        pass
     return (await _out(ctx, [b]))[0]
 
 

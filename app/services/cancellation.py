@@ -1,4 +1,4 @@
-"""Refund rules for bookings sold by a reseller. The owner's business-wide rules are kept in settings: "cancellation_policy"."""
+"""Refund rules for bookings sold by an agency partner. The owner's business-wide rules are kept in settings: "cancellation_policy"."""
 from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo

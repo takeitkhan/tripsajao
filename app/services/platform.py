@@ -91,8 +91,22 @@ async def create_tenant_with_admin(session, *, name: str, domain: str, admin_nam
     session.add(t)
     await session.flush()
     session.add(User(tenant_id=t.id, name=admin_name, email=admin_email.lower(), password_hash=hash_password(admin_password), role=Role.ADMIN))
+    _add_default_menus(session, t.id)
     await session.flush()
     return t, key, secret
+
+
+def _add_default_menus(session, tenant_id) -> None:
+    """Every new agency starts with a Main menu and a Footer menu (drafts, so nothing shows until they publish)."""
+    from app.models import CMSContent
+    from app.models.enums import CMSStatus, CMSType
+    leaf = lambda label, url: {"label": label, "url": url, "new_tab": False, "children": []}
+    for slug, title, position, items in (
+        ("main-menu", "Main menu", "main", [leaf("Home", "/"), leaf("Properties", "/properties"), leaf("Contact", "/contact")]),
+        ("footer-menu", "Footer menu", "footer", [leaf("About us", "/about"), leaf("Terms", "/terms"), leaf("Privacy", "/privacy")]),
+    ):
+        session.add(CMSContent(tenant_id=tenant_id, content_type=CMSType.MENU, slug=slug, title=title, status=CMSStatus.DRAFT,
+                               payload_json={"position": position, "items": items}))
 
 
 def now() -> datetime:

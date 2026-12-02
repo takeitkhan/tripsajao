@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.enums import CMSStatus, CMSType
 from app.schemas.common import ORMModel
@@ -48,9 +48,38 @@ class AnnouncementPayload(BaseModel):
     ends_at: datetime | None = None
 
 
+def _safe_url(v: str) -> str:
+    v = v.strip()
+    if not v or not (v.startswith(("/", "#", "http://", "https://", "mailto:", "tel:"))):
+        raise ValueError("The address must start with /, #, https://, mailto: or tel:")
+    return v
+
+
+class MenuLeaf(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(min_length=1, max_length=80)
+    url: str = Field(max_length=500)
+    new_tab: bool = False
+
+    @field_validator("url")
+    @classmethod
+    def _url(cls, v: str) -> str:
+        return _safe_url(v)
+
+
+class MenuItem(MenuLeaf):
+    children: list[MenuLeaf] = Field(default=[], max_length=20, description="Sub-links shown under this item")
+
+
+class MenuPayload(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    position: Literal["main", "footer", "other"] = Field(default="main", description="Where your website shows it: the top menu, a footer column, or somewhere else")
+    items: list[MenuItem] = Field(default=[], max_length=60, description="Links in order")
+
+
 PAYLOAD_MODELS: dict[CMSType, type[BaseModel]] = {
     CMSType.BLOG: BlogPayload, CMSType.EVENT: EventPayload, CMSType.GALLERY: GalleryPayload,
-    CMSType.PAGE: PagePayload, CMSType.ANNOUNCEMENT: AnnouncementPayload,
+    CMSType.PAGE: PagePayload, CMSType.ANNOUNCEMENT: AnnouncementPayload, CMSType.MENU: MenuPayload,
 }
 
 

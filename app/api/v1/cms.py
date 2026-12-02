@@ -13,7 +13,7 @@ from app.schemas.cms import PAYLOAD_MODELS, CMSCreate, CMSOut, CMSUpdate, Compan
 from app.schemas.common import Page, Pagination
 
 router = APIRouter(prefix="/cms", tags=["cms"])
-ContentPath = Literal["blog", "event", "gallery", "page", "announcement"]
+ContentPath = Literal["blog", "event", "gallery", "page", "announcement", "menu"]
 
 
 def _slugify(title: str) -> str:
@@ -43,7 +43,8 @@ async def put_company(body: CompanyInfo, ctx: TenantContext = Depends(authorize(
     return body
 
 
-@router.get("/{content_type}", response_model=Page[CMSOut], summary="List content (blogs, events, galleries, pages, announcements)")
+@router.get("/{content_type}", response_model=Page[CMSOut], summary="List content (blogs, events, galleries, pages, announcements, menus)",
+            description="For `menu`, each item is one menu (for example the main menu or a footer column): `payload.position` is main, footer or other, and `payload.items` are the links with optional `children`. A website reads the published menus and draws them.")
 async def list_content(content_type: ContentPath, status_: CMSStatus | None = Query(None, alias="status"),
                        pg: Pagination = Depends(), ctx: TenantContext = Depends(authorize("cms:read"))):
     stmt = select(CMSContent).where(CMSContent.tenant_id == ctx.tenant.id,

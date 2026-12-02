@@ -30,7 +30,7 @@ def _today() -> date:
 
 
 async def accrue(session: AsyncSession, *, supplier_id: UUID | None = None, today: date | None = None) -> int:
-    """Write ACCRUAL rows for checked-out reseller bookings and REVERSAL rows for cancelled ones. Safe to repeat."""
+    """Write ACCRUAL rows for checked-out agency partner bookings and REVERSAL rows for cancelled ones. Safe to repeat."""
     today = today or _today()
     made = 0
     q = (select(Booking, Property.name).join(Property, (Property.tenant_id == Booking.tenant_id) & (Property.id == Booking.property_id))

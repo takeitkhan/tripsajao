@@ -1,0 +1,47 @@
+# Development gateway. Everything is plain http, no certificates.
+#   http://localhost:8000            -> the feature website (business), plus /admin/ /platform/ /register/ (the app) as before
+#   http://business.localhost:8000   -> feature website            http://app.localhost:8000   -> sign in / register / consoles
+#   http://marketplace.localhost:8000 (also http://localhost:8000/marketplace/) -> the Trip Sajao booking marketplace
+{
+	auto_https off
+	admin off
+}
+
+import {$SNIPPETS:/etc/caddy/snippets.caddy}
+
+http://localhost:{$LISTEN_PORT:80} {
+	import api
+	handle /admin/* {
+		import app
+	}
+	handle /platform/* {
+		import app
+	}
+	handle /partner/* {
+		import app
+	}
+	handle /register/* {
+		import app
+	}
+	handle_path /marketplace/* {
+		import marketplace
+	}
+	handle {
+		import business
+	}
+}
+
+http://business.localhost:{$LISTEN_PORT:80} {
+	import api
+	import business
+}
+
+http://app.localhost:{$LISTEN_PORT:80} {
+	import api
+	import app
+}
+
+http://marketplace.localhost:{$LISTEN_PORT:80} {
+	import api
+	import marketplace
+}

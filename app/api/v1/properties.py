@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
+from app.data.places import COUNTRIES, search as place_search
 from app.services.limits import enforce
 from app.core.deps import TenantContext, authorize, get_or_404, paginate, persist
 from app.models import Property, PropertyType, Unit
@@ -18,11 +19,19 @@ async def facility_presets(ctx: TenantContext = Depends(authorize("properties:re
     return FACILITY_PRESETS
 
 
+@router.get("/places", summary="Cities and well-known places to pick from",
+            description="Bangladesh districts and popular places first, then big cities around the world. Type a few letters in `q`. Anything missing can still be typed by hand.")
+async def places(q: str | None = Query(None, max_length=60), country: str | None = Query(None, max_length=80), limit: int = Query(12, ge=1, le=50),
+                 ctx: TenantContext = Depends(authorize("properties:read"))):
+    return {"items": place_search(q, country, limit), "countries": COUNTRIES}
+
+
 @router.post("", response_model=PropertyOut, status_code=201, summary="Create property")
 async def create_property(body: PropertyCreate, ctx: TenantContext = Depends(authorize("properties:write"))):
     await enforce(ctx, "max_properties", Property)
-    prop = Property(tenant_id=ctx.tenant.id, type=body.type, name=body.name, slug=body.slug, location=body.location,
-                    metadata_json=body.metadata.model_dump(mode="json"))
+    prop = Property(tenant_id=ctx.tenant.id, type=body.type, name=body.name, slug=body.slug, location=body.location, city=body.city, country=body.country, getting_there=body.getting_there,
+                    metadata_json=body.metadata.model_dump(mode="json"), is_rate_card=body.is_rate_card, open_to_partners=body.open_to_partners and not body.is_rate_card,
+                    rate_card_json=body.rate_card.model_dump(mode="json", exclude_none=True) if body.rate_card else {})
     return await persist(ctx.session, prop, "A property with this slug already exists")
 
 
@@ -70,7 +79,9 @@ async def update_property(property_id: UUID, body: PropertyUpdate,
                           ctx: TenantContext = Depends(authorize("properties:write"))):
     prop = await get_or_404(ctx, Property, property_id, "Property")
     for k, v in body.model_dump(exclude_unset=True, mode="json").items():
-        setattr(prop, "metadata_json" if k == "metadata" else k, v)
+        if k == "rate_card":
+            v = {a: b for a, b in (v or {}).items() if b not in (None, "")}
+        setattr(prop, {"metadata": "metadata_json", "rate_card": "rate_card_json"}.get(k, k), v)
     return await persist(ctx.session, prop, "A property with this slug already exists")
 
 

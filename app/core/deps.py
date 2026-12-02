@@ -10,7 +10,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.constants import ALL_SCOPES, PARTNER_SCOPES, SUPPORT_BLOCKED_SCOPES, effective_scopes
+from app.core.constants import ALL_SCOPES, PARTNER_SCOPES, PUBLIC_SCOPES, SUPPORT_BLOCKED_SCOPES, effective_scopes
 from app.core.db import SessionLocal, bind_tenant
 from app.core.redis import get_redis
 from app.core.security import decode_token, issued_before, verify_api_secret
@@ -66,8 +66,24 @@ async def tenant_by_id(session: AsyncSession, tenant_id: str) -> Tenant | None:
     return await _tenant_via(session, "app_tenant_by_id", "uuid", tenant_id)
 
 
+def _origin_ok(tenant: Tenant, origin: str | None) -> bool:
+    """A browser always sends Origin on a POST/PUT/DELETE and on cross-site GETs. Only the business's own site addresses may use the public key."""
+    if not origin:
+        return True                                                   # same-site GET or a server (a server could fake it anyway)
+    allowed = {o.rstrip("/").lower() for o in (tenant.settings_json or {}).get("site_origins", [])}
+    d = tenant.domain.lower()
+    allowed |= {f"https://{d}", f"https://www.{d}"}
+    return "*" in allowed or origin.rstrip("/").lower() in allowed
+
+
 async def _authenticate(session: AsyncSession, api_key: str | None, api_secret: str | None,
-                        bearer: HTTPAuthorizationCredentials | None) -> tuple[Tenant, Principal]:
+                        bearer: HTTPAuthorizationCredentials | None, origin: str | None = None) -> tuple[Tenant, Principal]:
+    if api_key and api_key.startswith("web_") and not api_secret:
+        tenant = await _tenant_via(session, "app_tenant_by_public_key", "text", api_key)
+        if tenant is None or not _origin_ok(tenant, origin):
+            raise _unauth()
+        await bind_tenant(session, tenant.id)
+        return tenant, Principal("public_client", tenant.id, PUBLIC_SCOPES)
     if api_key:
         tenant = await tenant_by_api_key(session, api_key)
         if not (tenant and api_secret and verify_api_secret(api_secret, tenant.api_secret_hash)):
@@ -122,7 +138,7 @@ async def get_ctx(request: Request, api_key: str | None = Depends(_api_key), api
     Commit on success, rollback on any exception."""
     session = SessionLocal()
     try:
-        tenant, principal = await _authenticate(session, api_key, api_secret, bearer)
+        tenant, principal = await _authenticate(session, api_key, api_secret, bearer, request.headers.get("origin"))
         yield TenantContext(session=session, tenant=tenant, principal=principal)
         await session.commit()
         if principal.support_session_id and request.method not in ("GET", "HEAD", "OPTIONS"):

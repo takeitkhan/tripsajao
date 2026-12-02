@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resort</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../core/base.css"><link rel="stylesheet" href="theme.css"></head>
+<body>
+<div data-ts="announce" class="announce" hidden></div>
+<header class="top"><div class="wrap bar"><nav data-ts="menu-main"></nav><a href="#/" data-ts="brand" class="logo"></a><div class="r"><div data-ts="contact" class="tel"></div><button data-ts="lang" type="button"></button></div></div></header>
+<main data-ts="view"></main>
+<template id="home">
+  <section class="hero" data-ts="hero-image"><div class="hero-shade"></div><div class="hero-in"><p class="kicker" data-ts="tagline"></p><h1>Stay a little longer.</h1></div>
+    <div class="wrap book"><div data-ts-section="search"></div></div></section>
+  <section class="wrap intro"><h2>A quiet place, <em>looked after.</em></h2><p>Wake to birdsong, eat what grew nearby, and leave the city's noise at the gate. Choose a room and we'll hold it while you decide.</p></section>
+  <section class="wrap block"><div data-ts-section="stays" data-limit="6" class="rooms"></div></section>
+  <section class="wrap block"><h2>Moments</h2><div data-ts-section="gallery" data-limit="6"></div></section>
+  <section class="wrap block"><h2>Journal</h2><div data-ts-section="blog" data-limit="3"></div></section>
+</template>
+<footer class="foot"><div class="wrap"><div class="foot-top"><a href="#/" data-ts="brand"></a><div data-ts="menu-footer"></div><div data-ts="social"></div></div></div></footer>
+<script src="config.js"></script><script type="module" src="../core/site.js"></script>
+</body></html>

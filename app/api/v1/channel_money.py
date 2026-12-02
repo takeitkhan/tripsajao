@@ -1,4 +1,4 @@
-"""Reseller commissions: what is owed, statements, and settlement between the two businesses."""
+"""Agency Partner commissions: what is owed, statements, and settlement between the two businesses."""
 import logging
 from collections import defaultdict
 from datetime import date, datetime, timezone
@@ -51,7 +51,7 @@ async def _statement(ctx: TenantContext, statement_id: UUID, *, as_side: str | N
     return s
 
 
-@router.get("/statements", response_model=list[StatementOut], summary="Commission statements (as owner and as reseller)")
+@router.get("/statements", response_model=list[StatementOut], summary="Commission statements (as owner and as agency partner)")
 async def list_statements(role: str | None = Query(None, pattern="^(OWNER|RESELLER)$"), status_: str | None = Query(None, alias="status", pattern="^(DUE|PAID|CONFIRMED|DISPUTED)$"),
                           limit: int = Query(100, ge=1, le=200), ctx: TenantContext = Depends(authorize("channel:read"))):
     await _refresh(ctx)
@@ -88,7 +88,7 @@ async def mark_paid(statement_id: UUID, body: MarkPaid, ctx: TenantContext = Dep
     return _out(ctx, s)
 
 
-@router.post("/statements/{statement_id}/confirm", response_model=StatementOut, summary="Reseller: confirm the money arrived. This settles the statement")
+@router.post("/statements/{statement_id}/confirm", response_model=StatementOut, summary="Agency Partner: confirm the money arrived. This settles the statement")
 async def confirm_received(statement_id: UUID, ctx: TenantContext = Depends(authorize("channel:manage"))):
     s = await _statement(ctx, statement_id, as_side="RESELLER")
     if s.status != "PAID":
@@ -99,7 +99,7 @@ async def confirm_received(statement_id: UUID, ctx: TenantContext = Depends(auth
     return _out(ctx, s)
 
 
-@router.post("/statements/{statement_id}/dispute", response_model=StatementOut, summary="Reseller: say the money did not arrive")
+@router.post("/statements/{statement_id}/dispute", response_model=StatementOut, summary="Agency Partner: say the money did not arrive")
 async def dispute(statement_id: UUID, body: Dispute, ctx: TenantContext = Depends(authorize("channel:manage"))):
     s = await _statement(ctx, statement_id, as_side="RESELLER")
     if s.status != "PAID":
@@ -110,7 +110,7 @@ async def dispute(statement_id: UUID, body: Dispute, ctx: TenantContext = Depend
     return _out(ctx, s)
 
 
-@router.get("/summary", response_model=SummaryOut, summary="Totals: what I owe to resellers and what resellers owe me")
+@router.get("/summary", response_model=SummaryOut, summary="Totals: what I owe to agency partners and what agency partners owe me")
 async def summary(ctx: TenantContext = Depends(authorize("channel:read"))):
     await _refresh(ctx)
     me, today = ctx.tenant.id, date.today()

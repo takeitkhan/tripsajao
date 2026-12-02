@@ -3,10 +3,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pathlib import Path
-
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import Response
+from fastapi.responses import JSONResponse
 
 from app.api import media_files, public
 from app.api.v1.router import api_router
@@ -31,7 +30,8 @@ app = FastAPI(
 )
 
 _OPEN = ("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/support-exchange",
-         "/api/v1/platform/auth/login", "/api/v1/platform/auth/refresh", "/api/v1/platform/auth/logout", "/api/v1/public/")
+         "/api/v1/platform/auth/login", "/api/v1/platform/auth/refresh", "/api/v1/platform/auth/logout", "/api/v1/public/",
+         "/api/v1/partner-hub/signup", "/api/v1/partner-hub/login", "/api/v1/partner-hub/refresh", "/api/v1/partner-hub/logout")
 
 
 @app.middleware("http")
@@ -45,44 +45,44 @@ async def tenant_guard(request, call_next):
     response = await call_next(request)
     response.headers["X-Request-ID"] = request.headers.get("x-request-id") or uuid.uuid4().hex
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    if path.startswith(("/admin", "/platform", "/register")):
-        response.headers["Cache-Control"] = "no-cache"      # always re-check for a newer version of the screens
     return response
 
 
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 
+
+
+class PublicKeyCORS(BaseHTTPMiddleware):
+    """Ready-made websites run on the business's own domain, so the browser needs a CORS answer for that domain.
+    Only calls made with the browser-safe key (web_...) get one; whether the website address is allowed is checked at sign-in (deps._origin_ok)."""
+    async def dispatch(self, request, call_next):
+        origin = request.headers.get("origin")
+        if not origin or not request.url.path.startswith("/api/v1/"):
+            return await call_next(request)
+        asked = request.headers.get("access-control-request-headers", "").lower()
+        preflight = request.method == "OPTIONS" and "x-api-key" in asked and "authorization" not in asked
+        web = (request.headers.get("x-api-key") or "").startswith("web_") and not request.headers.get("x-api-secret")
+        if not (preflight or web):
+            return await call_next(request)
+        headers = {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
+        if preflight:
+            return Response(status_code=204, headers={**headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                                                      "Access-Control-Allow-Headers": "x-api-key, content-type, x-booking-token", "Access-Control-Max-Age": "600"})
+        response = await call_next(request)
+        response.headers.update(headers)
+        return response
+
+
+app.add_middleware(PublicKeyCORS)
 app.include_router(api_router)
 app.include_router(public.router)
 app.include_router(media_files.router)
 
 
-ADMIN_DIR = Path(__file__).parent / "static" / "admin"
-app.mount("/admin", StaticFiles(directory=ADMIN_DIR, html=True), name="admin")
-app.mount("/platform", StaticFiles(directory=ADMIN_DIR.parent / "platform", html=True), name="platform")
-app.mount("/register", StaticFiles(directory=ADMIN_DIR.parent / "register", html=True), name="register")
-app.mount("/site", StaticFiles(directory=ADMIN_DIR.parent / "site"), name="site")
-
-
 @app.get("/", include_in_schema=False)
 async def root():
-    return FileResponse(ADMIN_DIR.parent / "site" / "index.html")
-
-
-_KIND_PAGES = {"resorts": ("resort", "Resort management"), "hotels": ("hotel", "Hotel management"),
-               "houseboats": ("houseboat", "Houseboat management"), "events": ("events", "Events and tours")}
-
-
-def _kind_route(key: str, title: str):
-    async def page():
-        html = (ADMIN_DIR.parent / "site" / "kind.html").read_text(encoding="utf-8")
-        return HTMLResponse(html.replace("__KIND__", key).replace("<title>Trip Sajao</title>", f"<title>{title} | Trip Sajao</title>"))
-    return page
-
-
-for _path, (_key, _title) in _KIND_PAGES.items():       # /resorts, /hotels, /houseboats, /events share one template
-    app.add_api_route("/" + _path, _kind_route(_key, _title), methods=["GET"], include_in_schema=False)
+    return {"service": settings.app_name, "docs": "/docs", "status": "ok"}
 
 
 @app.get("/healthz", include_in_schema=False)

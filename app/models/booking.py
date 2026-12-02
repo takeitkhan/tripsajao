@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKeyConstraint, Integer, String, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, Date, ForeignKeyConstraint, Integer, Numeric, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import ExcludeConstraint, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -45,7 +45,10 @@ class Booking(Base):
     check_out: Mapped[date] = mapped_column(Date, nullable=False)
     guests: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="USD")
-    total_amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    total_amount: Mapped[Decimal] = mapped_column(Money, nullable=False)       # what the guest pays, after any discount
+    discount_amount: Mapped[Decimal] = mapped_column(Money, nullable=False, default=0, server_default=text("0"))
+    discount_note: Mapped[Optional[str]] = mapped_column(String(200))
+    vat_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=0, server_default=text("0"))   # the business's VAT rate when the booking was made
     paid_amount: Mapped[Decimal] = mapped_column(Money, nullable=False, default=Decimal("0"))
     commission_amount: Mapped[Decimal] = mapped_column(Money, nullable=False, default=Decimal("0"))  # snapshot at hold time
     # Sold by another business (a reseller) under an agreement. The terms are copied here at hold time, so later changes never touch this booking.
@@ -60,6 +63,13 @@ class Booking(Base):
     price_breakdown_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     payments_json: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     cancel_reason: Mapped[Optional[str]] = mapped_column(String(100))
+    # Trip Sajao marketplace: DIRECT (the agency's own sale) or MARKETPLACE (a guest booked on tripsajao.com, no account, only a secret token)
+    source: Mapped[str] = mapped_column(String(12), nullable=False, default="DIRECT", server_default=text("'DIRECT'"))
+    guest_token_hash: Mapped[Optional[str]] = mapped_column(String(64))
+    guest_payment_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)       # what the guest says they paid, waiting for the agency to check
+    proofs_json: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    platform_fee_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=0, server_default=text("0"))
+    platform_fee_amount: Mapped[Decimal] = mapped_column(Money, nullable=False, default=Decimal("0"), server_default=text("0"))
     created_at: Mapped[datetime] = created_col()
     updated_at: Mapped[datetime] = updated_col()
 

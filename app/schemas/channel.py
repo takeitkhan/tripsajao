@@ -17,7 +17,7 @@ def _check_commission(kind: str | None, value: Decimal | None) -> None:
 
 
 class PropertyGrant(BaseModel):
-    """A property the reseller may sell. Leave the commission empty to use the agreement's default."""
+    """A property the agency partner may sell. Leave the commission empty to use the agreement's default."""
     property_id: UUID
     commission_type: CommissionType | None = None
     commission_value: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
@@ -53,6 +53,7 @@ class Terms(BaseModel):
 class RequestAccess(BaseModel):
     owner_domain: str = Field(min_length=3, max_length=253, description="The sign-in domain of the business whose rooms you want to sell")
     note: str | None = Field(default=None, max_length=500)
+    property_ids: list[UUID] = Field(default_factory=list, max_length=50, description="The properties you ask to sell (they must be open to partners)")
 
 
 class Invite(Terms):
@@ -79,6 +80,8 @@ class AgreementOut(BaseModel):
     settlement_mode: str
     settlement_day: int
     note: str | None
+    requested_properties: list[dict] = Field(default_factory=list, description="Properties the agency partner asked to sell: id and name")
+    applicant: dict | None = Field(default=None, description="For the owner: the asking business's profile (licence, owner, contact)")
     properties: list[AgreementProperty]
     created_at: datetime
     updated_at: datetime

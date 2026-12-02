@@ -13,8 +13,10 @@ from fastapi import HTTPException
 from sqlalchemy import func, literal_column, or_, select, text, update
 
 from app.core.deps import TenantContext
-from app.models import CommissionType, EventBooking, LedgerType, Partner, TourEvent
+from app.models import CommissionType, EventBooking, LedgerType, Partner, Tenant, TourEvent
+from app.services import accounting as acct
 from app.services.ledger import add_entry
+from app.services.market_fee import market_fee_sync
 from app.services.pricing import ZERO, q
 
 HOLD_STATES_COUNTED = ("CONFIRMED", "PAYMENT_SUBMITTED")
@@ -63,7 +65,7 @@ async def lock_event(session, tenant_id: UUID, event_id: UUID) -> TourEvent:
     return ev
 
 
-async def create_hold(ctx: TenantContext, event_id: UUID, seats: int, customer: dict, partner: Partner | None) -> tuple[EventBooking, str, TourEvent]:
+async def create_hold(ctx: TenantContext, event_id: UUID, seats: int, customer: dict, partner: Partner | None, ttl: int | None = None) -> tuple[EventBooking, str, TourEvent]:
     s = ctx.session
     ev = await lock_event(s, ctx.tenant.id, event_id)
     if ctx.principal.kind == "api_client" and ev.status != "PUBLISHED":
@@ -79,10 +81,10 @@ async def create_hold(ctx: TenantContext, event_id: UUID, seats: int, customer: 
             raise HTTPException(409, "This event is full" if left == 0 else f"Only {left} seat{'s' if left != 1 else ''} left")
     total = q(Decimal(ev.price) * seats)
     token = secrets.token_urlsafe(24)
-    ttl = hold_seconds(ctx)
+    ttl = ttl or hold_seconds(ctx)
     b = EventBooking(tenant_id=ctx.tenant.id, event_id=ev.id, booking_ref="EV" + secrets.token_hex(4).upper(), token_hash=token_hash(token),
                      customer_info_json=customer, seats=seats, unit_price=q(Decimal(ev.price)), total_amount=total, paid_amount=ZERO,
-                     currency=ev.currency, status="HOLD", partner_id=partner.id if partner else None,
+                     currency=ev.currency, status="HOLD", partner_id=partner.id if partner else None, vat_percent=Decimal(str(ctx.tenant.settings_json.get("vat_percent") or 0)),
                      commission_amount=event_commission(partner, total, seats) if partner else ZERO,
                      hold_expires_at=literal_column(f"clock_timestamp() + interval '{ttl} seconds'"), proofs_json=[], payments_json=[])
     # the guest becomes a customer (once, by e-mail) so the business can find them in Customers
@@ -108,6 +110,10 @@ async def get_for_guest(ctx: TenantContext, ref: str, token: str, *, lock: bool 
 
 
 async def sync_event_commission(session, b: EventBooking, *, cancelled: bool = False) -> None:
+    market_fee_sync(b, cancelled=cancelled)
+    await session.flush()
+    tenant = await session.get(Tenant, b.tenant_id)
+    await acct.safely(session, f"event booking {b.booking_ref}", lambda: acct.sync_event_booking(session, tenant, b))
     if b.partner_id is None or b.commission_amount <= 0:
         return
     target = ZERO if cancelled or b.total_amount <= 0 else q(b.commission_amount * min(b.paid_amount / b.total_amount, Decimal(1)))

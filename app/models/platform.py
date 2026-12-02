@@ -4,7 +4,9 @@ import uuid
 from datetime import datetime
 from typing import Any, Optional
 
-from sqlalchemy import Boolean, Index, Integer, String, text
+from decimal import Decimal
+
+from sqlalchemy import Boolean, Index, Integer, Numeric, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -75,3 +77,20 @@ class ContactMessage(Base):
     status: Mapped[str] = mapped_column(String(8), nullable=False, default="NEW", server_default=text("'NEW'"))      # NEW | DONE
     ip: Mapped[Optional[str]] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_col()
+
+
+class MarketClaim(Base):
+    """Money Trip Sajao asks an agency to pay for marketplace bookings. The agency pays by hand; the super admin marks it paid."""
+    __tablename__ = "market_claims"
+    __table_args__ = (Index("ix_market_claims_tenant", "tenant_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)            # no FK on purpose: the record outlives the agency
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="BDT", server_default=text("'BDT'"))
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="OPEN", server_default=text("'OPEN'"))      # OPEN | PAID | CANCELLED
+    note: Mapped[Optional[str]] = mapped_column(String(400))
+    reference: Mapped[Optional[str]] = mapped_column(String(120))            # how the agency paid (bKash trx id, bank slip ...)
+    created_by: Mapped[Optional[str]] = mapped_column(String(320))
+    created_at: Mapped[datetime] = created_col()
+    paid_at: Mapped[Optional[datetime]] = mapped_column(TZ)

@@ -7,6 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Index, Integer, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +36,7 @@ class ChannelAgreement(Base):
     settlement_mode: Mapped[str] = mapped_column(String(12), nullable=False, default="MONTHLY", server_default=text("'MONTHLY'"))
     settlement_day: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default=text("10"))
     note: Mapped[Optional[str]] = mapped_column(String(500))
+    requested_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))   # property ids the agency partner asked to sell
     ended_by: Mapped[Optional[str]] = mapped_column(String(8))
     decided_at: Mapped[Optional[datetime]] = mapped_column(TZ)
     created_at: Mapped[datetime] = created_col()
@@ -42,7 +44,7 @@ class ChannelAgreement(Base):
 
 
 class ChannelAgreementProperty(Base):
-    """One property the owner lets the reseller sell. Commission may override the agreement's default."""
+    """One property the owner lets the agency partner sell. Commission may override the agreement's default."""
     __tablename__ = "channel_agreement_properties"
     __table_args__ = (
         UniqueConstraint("agreement_id", "property_id", name="uq_channel_agreement_properties_pair"),
@@ -88,7 +90,7 @@ class ChannelLedger(Base):
 
 
 class ChannelSettlement(Base):
-    """A statement: the commission one owner must pay one reseller, with a due date, and both sides' confirmation."""
+    """A statement: the commission one owner must pay one agency partner, with a due date, and both sides' confirmation."""
     __tablename__ = "channel_settlements"
     __table_args__ = (
         CheckConstraint("status IN ('DUE','PAID','CONFIRMED','DISPUTED')", name="status_valid"),

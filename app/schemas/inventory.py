@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
@@ -93,19 +93,38 @@ class PropertyCreate(BaseModel):
     type: PropertyType
     name: str = Field(min_length=2, max_length=200)
     slug: str = Field(pattern=_SLUG, max_length=100)
-    location: str | None = Field(default=None, max_length=300)
+    location: str | None = Field(default=None, max_length=300, description="The area or address, as the owner writes it")
+    city: str | None = Field(default=None, max_length=120, description="The main city or place. Pick from /properties/places or type your own")
+    country: str | None = Field(default=None, max_length=80)
+    getting_there: str | None = Field(default=None, max_length=1200, description="How far it is from a well-known place and how to get there")
     metadata: PropertyMetadata = PropertyMetadata()
+    is_rate_card: bool = Field(default=False, description="True for a place that is not on Trip Sajao: only rooms, rates and photos for a price sheet")
+    rate_card: "RateCardInfo | None" = None
+    open_to_partners: bool = Field(default=False, description="Let B2B Partners and Agency Partners see this property and ask to sell it")
     model_config = ConfigDict(json_schema_extra={"example": {
         "type": "HOUSEBOAT", "name": "Lotus Houseboat", "slug": "lotus-houseboat", "location": "Alleppey, Kerala",
         "metadata": {"description": "3-cabin luxury houseboat", "amenities": [{"name": "AC", "icon": "wind", "type": "lucide"}],
                      "media": [{"type": "photo", "url": "https://cdn.example.com/lotus.jpg"}]}}})
 
 
+class RateCardInfo(BaseModel):
+    contact: str | None = Field(default=None, max_length=300, description="Who to call at the resort (name and phone)")
+    valid_until: date | None = Field(default=None, description="Rates are valid until this date")
+    inclusions: str | None = Field(default=None, max_length=1500, description="What the rate includes, such as breakfast")
+    terms: str | None = Field(default=None, max_length=2500, description="Payment, cancellation and other terms")
+    notes: str | None = Field(default=None, max_length=1500)
+
+
 class PropertyUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     slug: str | None = Field(default=None, pattern=_SLUG, max_length=100)
     location: str | None = None
+    city: str | None = Field(default=None, max_length=120)
+    country: str | None = Field(default=None, max_length=80)
+    getting_there: str | None = Field(default=None, max_length=1200)
     metadata: PropertyMetadata | None = None
+    rate_card: RateCardInfo | None = None
+    open_to_partners: bool | None = None
     is_active: bool | None = None
 
 
@@ -115,6 +134,16 @@ class PropertyOut(ORMModel):
     name: str
     slug: str
     location: str | None
+    city: str | None = None
+    country: str | None = None
+    getting_there: str | None = None
+    verified: str | None = Field(default=None, description="TRIP_SAJAO or REFERRAL. Set only by Trip Sajao")
+    verified_at: datetime | None = None
+    market_hidden: bool = Field(default=False, description="True when Trip Sajao has taken this property off the marketplace")
+    market_hidden_reason: str | None = None
+    open_to_partners: bool = False
+    is_rate_card: bool = Field(default=False, description="A price sheet for a place that is not on Trip Sajao. Never shown on the marketplace")
+    rate_card: dict[str, Any] = Field(default_factory=dict, validation_alias="rate_card_json")
     metadata: dict[str, Any] = Field(validation_alias="metadata_json")
     is_active: bool
 
@@ -234,3 +263,6 @@ class QuoteOut(BaseModel):
     currency: str
     nights: list[NightPriceOut]
     total: Decimal
+
+
+PropertyCreate.model_rebuild()

@@ -16,7 +16,7 @@ _FLAG = "t.status = 'ACTIVE' AND t.settings_json->>'showcase' = 'true'"
 
 def _photo(meta: dict, media: list | None = None) -> str | None:
     for m in (meta or {}).get("media") or []:
-        if isinstance(m, dict) and m.get("url") and m.get("type", "image") == "image":
+        if isinstance(m, dict) and m.get("url") and m.get("type", "image") in ("image", "photo"):
             return m["url"]
     return None
 
@@ -42,7 +42,7 @@ async def showcase(kind: Literal["resort", "hotel", "houseboat", "events"], limi
             FROM properties p JOIN tenants t ON t.id = p.tenant_id
             LEFT JOIN units u ON u.property_id = p.id AND u.tenant_id = p.tenant_id
             LEFT JOIN pricing_rules r ON r.unit_id = u.id AND r.tenant_id = u.tenant_id
-            WHERE {_FLAG} AND p.is_active AND p.type = :ty
+            WHERE {_FLAG} AND p.is_active AND NOT p.market_hidden AND NOT p.is_rate_card AND p.type = :ty
             GROUP BY p.id, t.id ORDER BY p.created_at LIMIT :n"""), {"ty": _KIND[kind], "n": limit})).mappings().all()
     return {"kind": kind, "items": [{"name": r["name"], "location": r["location"], "business": r["business"], "units": r["units"], "open_units": r["open_units"],
                                      "from_price": None if r["from_price"] is None else str(Decimal(r["from_price"]).quantize(Decimal("1"))),

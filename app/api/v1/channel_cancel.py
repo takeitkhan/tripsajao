@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.deps import TenantContext, authorize
 from app.models import Booking, BookingStatus, ChannelAgreement, ChannelCancellation, Property
+from app.services import accounting as acct
 from app.schemas.channel import (CancelDecision, CancelDecline, CancelQuote, CancelRequest, CancellationOut, CancellationPolicy, RefundRule)
 from app.services import booking as svc
 from app.services import cancellation as cx
@@ -25,7 +26,7 @@ router = APIRouter(prefix="/channel", tags=["channel"])
 
 
 # ------------------------------------------------------------------------------------------ the owner's refund rules
-@router.get("/cancellation-policy", response_model=CancellationPolicy, summary="The refund rules for bookings sold by resellers")
+@router.get("/cancellation-policy", response_model=CancellationPolicy, summary="The refund rules for bookings sold by agency partners")
 async def get_policy(ctx: TenantContext = Depends(authorize("channel:read"))):
     rules, default = cx.rules_of(ctx.tenant)
     return CancellationPolicy(rules=[RefundRule(**r) for r in rules], is_default=default)
@@ -92,7 +93,7 @@ async def cancel_request(booking_id: UUID, body: CancelRequest, ctx: TenantConte
         return await _out(oc, row, "RESELLER", ag.supplier_name)
 
 
-@router.post("/cancellations/{cancellation_id}/withdraw", response_model=CancellationOut, summary="Reseller: take the request back before the owner decides")
+@router.post("/cancellations/{cancellation_id}/withdraw", response_model=CancellationOut, summary="Agency Partner: take the request back before the owner decides")
 async def withdraw(cancellation_id: UUID, agreement_id: UUID, ctx: TenantContext = Depends(authorize("channel:book"))):
     ag = await ch.get_agreement(ctx, agreement_id, as_side="RESELLER")
     async with ch.owner_scope(ag.supplier_tenant_id) as oc:
@@ -125,7 +126,7 @@ async def _out(oc: TenantContext, c: ChannelCancellation, role: str, counterpart
                            refund_amount=c.refund_amount, status=c.status, reason=c.reason, decision_note=c.decision_note, created_at=c.created_at, decided_at=c.decided_at)
 
 
-@router.get("/cancellations", response_model=list[CancellationOut], summary="Cancellation requests (as owner and as reseller)")
+@router.get("/cancellations", response_model=list[CancellationOut], summary="Cancellation requests (as owner and as agency partner)")
 async def list_cancellations(role: str | None = Query(None, pattern="^(OWNER|RESELLER)$"), status_: str | None = Query(None, alias="status", pattern="^(REQUESTED|CONFIRMED|DECLINED|WITHDRAWN)$"),
                              ctx: TenantContext = Depends(authorize("channel:read"))):
     out: list[CancellationOut] = []
@@ -156,7 +157,7 @@ async def list_cancellations(role: str | None = Query(None, pattern="^(OWNER|RES
 async def confirm(cancellation_id: UUID, body: CancelDecision, ctx: TenantContext = Depends(authorize("channel:manage"))):
     row = await _row(ctx, cancellation_id)
     if row.status != "REQUESTED":
-        raise HTTPException(409, "This request was already decided." if row.status in ("CONFIRMED", "DECLINED") else "The reseller took this request back.")
+        raise HTTPException(409, "This request was already decided." if row.status in ("CONFIRMED", "DECLINED") else "The agency partner took this request back.")
     refund = q(body.refund_amount) if body.refund_amount is not None else row.suggested_refund
     b = (await ctx.session.execute(select(Booking).where(Booking.id == row.booking_id, Booking.tenant_id == ctx.tenant.id).with_for_update())).scalar_one()
     if b.status != BookingStatus.CONFIRMED:
@@ -164,6 +165,7 @@ async def confirm(cancellation_id: UUID, body: CancelDecision, ctx: TenantContex
     if refund > b.paid_amount:
         raise HTTPException(422, "The refund cannot be more than the guest has paid.")
     await svc.cancel_booking(ctx, b.id, f"Cancelled at the request of {row.reseller_name}")
+    await acct.safely(ctx.session, f"refund for {b.booking_ref}", lambda: acct.settle_cancellation(ctx.session, ctx.tenant, b, refund, str(ctx.principal.user_id or ctx.principal.kind)))
     row.status, row.refund_amount, row.decision_note, row.decided_at = "CONFIRMED", refund, (body.note or "").strip() or None, datetime.now(timezone.utc)
     await ctx.session.flush()
     await ctx.session.refresh(row)
@@ -176,7 +178,7 @@ async def confirm(cancellation_id: UUID, body: CancelDecision, ctx: TenantContex
 async def decline(cancellation_id: UUID, body: CancelDecline, ctx: TenantContext = Depends(authorize("channel:manage"))):
     row = await _row(ctx, cancellation_id)
     if row.status != "REQUESTED":
-        raise HTTPException(409, "This request was already decided." if row.status in ("CONFIRMED", "DECLINED") else "The reseller took this request back.")
+        raise HTTPException(409, "This request was already decided." if row.status in ("CONFIRMED", "DECLINED") else "The agency partner took this request back.")
     row.status, row.decision_note, row.decided_at = "DECLINED", body.note.strip(), datetime.now(timezone.utc)
     await ctx.session.flush()
     await ctx.session.refresh(row)

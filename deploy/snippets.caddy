@@ -1,0 +1,33 @@
+# Shared by Caddyfile.dev and Caddyfile. {$SITES_ROOT} is /srv/sites in Docker.
+(api) {
+	@api path /api/* /media/* /go/* /healthz /docs /redoc /openapi.json
+	handle @api {
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+}
+
+(nocache) {
+	header Cache-Control "no-cache"
+}
+
+(business) {
+	root * {$SITES_ROOT:/srv/sites}/business
+	@kinds path /resorts /hotels /houseboats /events
+	rewrite @kinds /kind.html
+	import nocache
+	file_server
+}
+
+(app) {
+	root * {$SITES_ROOT:/srv/sites}/app
+	import nocache
+	@home path /
+	redir @home /admin/ 302
+	file_server
+}
+
+(marketplace) {
+	root * {$SITES_ROOT:/srv/sites}/marketplace
+	import nocache
+	file_server
+}

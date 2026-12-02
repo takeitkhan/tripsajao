@@ -113,7 +113,23 @@ async def tenant_detail(tenant_id: UUID, ctx: PlatformCtx = Depends(get_platform
         "SELECT kind, count(*), coalesce(sum(size_bytes), 0) FROM media_assets WHERE tenant_id = :t GROUP BY 1"), {"t": t.id})).all()]
     sessions = (await s.execute(select(SupportSession).where(SupportSession.tenant_id == t.id).order_by(SupportSession.started_at.desc()).limit(8))).scalars().all()
     trail = (await s.execute(select(PlatformAudit).where(PlatformAudit.tenant_id == t.id).order_by(PlatformAudit.created_at.desc()).limit(12))).scalars().all()
-    return {**tenant_row(t, usage),
+    st = t.settings_json or {}
+    biz, comp = st.get("business", {}) or {}, st.get("company", {}) or {}
+    mask = lambda n: ("*" * max(0, len(str(n)) - 4) + str(n)[-4:]) if n else None   # noqa: E731
+    business = {"legal_name": biz.get("legal_name"), "owner_name": biz.get("owner_name"), "owner_photo": biz.get("owner_photo"), "logo_url": comp.get("logo_url"),
+                "license_no": biz.get("license_no"), "tin": biz.get("tin"), "bin": biz.get("bin"), "email": comp.get("email"), "phone": comp.get("phone"),
+                "whatsapp": biz.get("whatsapp"), "website": biz.get("website"), "address": comp.get("address"), "office_hours": biz.get("office_hours"),
+                "deposit_percent": int(st.get("deposit_percent", 50)),
+                "bank_accounts": [{"title": a.get("bank_name"), "name": a.get("account_name"), "number": mask(a.get("account_number"))} for a in biz.get("bank_accounts", [])],
+                "mfs_accounts": [{"title": f"{a.get('provider')} ({a.get('account_type', 'Personal')})", "name": a.get("account_name"), "number": mask(a.get("number"))} for a in biz.get("mfs_accounts", [])]}
+    ev_rows = (await s.execute(text("""SELECT b.id, b.booking_ref, e.title, b.seats, b.total_amount, b.paid_amount, b.currency, b.status, b.source, b.created_at, b.customer_info_json->>'name'
+            FROM event_bookings b JOIN tour_events e ON e.id = b.event_id WHERE b.tenant_id = :t ORDER BY b.created_at DESC LIMIT 15"""), {"t": t.id})).all()
+    ev_counts = {k: n for k, n in (await s.execute(text("SELECT status, count(*) FROM event_bookings WHERE tenant_id = :t GROUP BY 1"), {"t": t.id})).all()}
+    return {**tenant_row(t, usage), "business": business,
+            "marketplace": {"status": t.market_status, "slug": t.market_slug, "fee_percent": str(t.market_fee_percent)},
+            "event_bookings": [{"id": r[0], "ref": r[1], "event": r[2], "seats": r[3], "total": str(r[4]), "paid": str(r[5]), "currency": r[6], "status": r[7],
+                                "source": r[8], "created_at": r[9], "guest": r[10]} for r in ev_rows],
+            "event_booking_counts": ev_counts,
             "users": [{"id": u.id, "name": u.name, "email": u.email, "role": u.role.value, "is_active": u.is_active, "created_at": u.created_at} for u in users],
             "bookings_by_day": [{"day": d, "bookings": n, "value": str(v)} for d, n, v in days], "media_by_kind": media_by_kind,
             "support_sessions": [_session(x) for x in sessions],
@@ -258,7 +274,7 @@ async def audit_log(tenant_id: UUID | None = None, action: str | None = Query(No
 
 @router.get("/channel/overdue")
 async def overdue_commissions(limit: int = Query(100, ge=1, le=300), ctx: PlatformCtx = Depends(get_platform_ctx)):
-    """Reseller commission that should have been paid by now, and statements the reseller says never arrived."""
+    """Agency Partner commission that should have been paid by now, and statements the agency partner says never arrived."""
     from datetime import date
     from app.models import ChannelSettlement
     today = date.today()

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -71,3 +71,40 @@ class VisualLayout(BaseModel):
     outline: BoatOutline | None = None         # BOAT
     cabins: list[CabinSlot] | None = None      # BOAT
     charter: CharterState | None = None        # BOAT (whole-boat unit, if configured)
+
+
+class TimelineUnit(BaseModel):
+    unit_id: UUID
+    name: str
+    unit_type: str
+    group: str                      # "Floor 1", "Cabins", "Whole boat" ...
+    capacity: int
+    maintenance: bool = False
+    charter: bool = False           # the whole-boat row
+
+
+class TimelineBooking(BaseModel):
+    booking_id: UUID
+    unit_id: UUID
+    ref: str
+    status: Literal["HOLD", "CONFIRMED"]
+    check_in: date
+    check_out: date
+    guest: str | None = None
+    phone: str | None = None
+    paid_amount: str
+    total_amount: str
+    currency: str
+    source: str = "DIRECT"
+    hold_expires_at: datetime | None = None
+    charter: bool = False           # a whole-boat booking: it blocks every cabin
+
+
+class Timeline(BaseModel):
+    property_id: UUID
+    property_name: str
+    property_type: str
+    start: date
+    days: int
+    units: list[TimelineUnit]
+    bookings: list[TimelineBooking]

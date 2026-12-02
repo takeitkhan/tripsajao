@@ -9,9 +9,9 @@ from fastapi.responses import StreamingResponse
 from app.core.deps import TenantContext, authorize, get_or_404
 from app.core.redis import get_redis
 from app.models import Property
-from app.schemas.visual import VisualLayout
+from app.schemas.visual import Timeline, VisualLayout
 from app.services.events import channel
-from app.services.visual import build_layout
+from app.services.visual import build_layout, build_timeline
 
 router = APIRouter(prefix="/dashboard/visual", tags=["dashboard"])
 
@@ -48,3 +48,12 @@ async def visual_layout(property_id: UUID, check_in: date | None = Query(None), 
     if end <= start:
         raise HTTPException(422, "check_out must be after check_in")
     return await build_layout(ctx.session, prop, start, end)
+
+
+@router.get("/timeline/{property_id}", response_model=Timeline,
+            summary="Rooms (or cabins) down the side, dates across: every booking and hold as a bar (the calendar view of the live board)")
+async def timeline(property_id: UUID, start: date | None = Query(None), days: int = Query(14, ge=1, le=62),
+                   ctx: TenantContext = Depends(authorize("dashboard:read"))):
+    prop = await get_or_404(ctx, Property, property_id, "Property")
+    today = datetime.now(ZoneInfo(ctx.tenant.settings_json.get("timezone", "UTC"))).date()
+    return await build_timeline(ctx.session, prop, start or today - timedelta(days=1), days)

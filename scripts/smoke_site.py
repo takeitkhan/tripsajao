@@ -17,8 +17,8 @@ def check(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name + (f"  {extra}" if not cond else ""))
 
 
-for path, word in (("/", "Trip Sajao"), ("/resorts", "Resort management"), ("/hotels", "Hotel management"), ("/houseboats", "Houseboat management"), ("/events", "Events and tours")):
-    r = c.get(path); check(f"page {path}", r.status_code == 200 and word in r.text and "__KIND__" not in r.text)
+for path, word in (("/", "Trip Sajao"), ("/resorts", 'data-page="kind"'), ("/hotels", 'data-page="kind"'), ("/houseboats", 'data-page="kind"'), ("/events", 'data-page="kind"')):
+    r = c.get(path); check(f"page {path}", r.status_code == 200 and word in r.text)
 check("unknown page is 404", c.get("/nothing-here").status_code == 404)
 check("health still works", c.get("/healthz").status_code == 200)
 

@@ -3,10 +3,15 @@ import string
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 
 from app.services.limits import enforce
+from app.core.account_deps import AccountCtx
+from app.core.db import PlatformSession
+from app.models import PartnerAccount
+from app.schemas.partner_hub import ApplicationOut, ApplyBody
+from app.services.market import limit as rate_limit
 from app.core.deps import TenantContext, authorize, get_or_404, paginate, persist
 from app.core.security import hash_password
 from app.models import Booking, BookingStatus, LedgerType, Partner, PartnerLedger
@@ -41,6 +46,78 @@ async def _statement(ctx: TenantContext, partner_id: UUID, pg: Pagination) -> Le
 
 
 # ---------------- partner portal (JWT principal = partner) ----------------
+async def _hub(ctx: TenantContext):
+    """The signed-in partner's hub account, made from their partner login if they have none yet. Lets them apply to other businesses from this portal."""
+    partner = await get_or_404(ctx, Partner, ctx.principal.partner_id, "Partner")
+    ps = PlatformSession()
+    try:
+        acc = (await ps.execute(select(PartnerAccount).where(PartnerAccount.email == partner.email.lower()))).scalar_one_or_none()
+        if acc is None:
+            acc = PartnerAccount(name=partner.name, email=partner.email.lower(), password_hash=partner.password_hash)
+            ps.add(acc)
+            await ps.flush()
+        elif not acc.is_active:
+            raise HTTPException(403, "Your partner account is switched off.")
+        return ps, AccountCtx(session=ps, account=acc)
+    except BaseException:
+        await ps.rollback(); await ps.close()
+        raise
+
+
+async def _done(ps, ok: bool = True):
+    try:
+        await (ps.commit() if ok else ps.rollback())
+    finally:
+        await ps.close()
+
+
+@router.get("/me/properties", summary="Partner portal: properties open to partners, with my application status")
+async def my_find(q: str | None = Query(None, max_length=80), kind: str | None = Query(None, max_length=12), limit_: int = Query(40, alias="limit", ge=1, le=100),
+                  offset: int = Query(0, ge=0), ctx: TenantContext = Depends(authorize("partner:self"))):
+    from app.api.v1.partner_hub import _properties
+    ps, actx = await _hub(ctx)
+    try:
+        return await _properties(actx, q, kind, limit_, offset, exclude=ctx.tenant.id)
+    finally:
+        await _done(ps)
+
+
+@router.get("/me/applications", response_model=list[ApplicationOut], summary="Partner portal: my applications to sell other businesses' properties")
+async def my_applications(ctx: TenantContext = Depends(authorize("partner:self"))):
+    from app.api.v1.partner_hub import _applications
+    ps, actx = await _hub(ctx)
+    try:
+        return await _applications(actx)
+    finally:
+        await _done(ps)
+
+
+@router.post("/me/applications", response_model=ApplicationOut, status_code=201, summary="Partner portal: apply to sell one property")
+async def my_apply(body: ApplyBody, request: Request, ctx: TenantContext = Depends(authorize("partner:self"))):
+    from app.api.v1.partner_hub import _apply
+    await rate_limit(request, "hubapply", 40, 3600)
+    ps, actx = await _hub(ctx)
+    ok = False
+    try:
+        out = await _apply(body, actx)
+        ok = True
+        return out
+    finally:
+        await _done(ps, ok)
+
+
+@router.delete("/me/applications/{app_id}", status_code=204, summary="Partner portal: withdraw a waiting application")
+async def my_withdraw(app_id: UUID, ctx: TenantContext = Depends(authorize("partner:self"))):
+    from app.api.v1.partner_hub import _withdraw
+    ps, actx = await _hub(ctx)
+    ok = False
+    try:
+        await _withdraw(app_id, actx)
+        ok = True
+    finally:
+        await _done(ps, ok)
+
+
 @router.get("/me/dashboard", response_model=PartnerDashboard, summary="Partner portal: sales, commission, balance")
 async def my_dashboard(ctx: TenantContext = Depends(authorize("partner:self"))):
     pid = ctx.principal.partner_id

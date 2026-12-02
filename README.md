@@ -2,6 +2,20 @@
 
 FastAPI + PostgreSQL (RLS) + Redis + Celery. Resorts, hotels, houseboats, partner/affiliate system, headless CMS.
 
+## Three websites, one API
+| Folder | What it is | Production host | Local address |
+|---|---|---|---|
+| `sites/marketplace` | tripsajao.com: guests browse and book resorts, hotels, houseboats, events (name + phone, no account) | `tripsajao.com` | http://marketplace.localhost:8000 or http://localhost:8000/marketplace/ |
+| `sites/business` | feature website that convinces agencies | `business.tripsajao.com` | http://business.localhost:8000 or http://localhost:8000/ |
+| `sites/app` | register, sign in, business console `/admin/`, partner portal, super admin `/platform/` | `app.tripsajao.com` | http://app.localhost:8000 or http://localhost:8000/admin/ |
+| `app/` | the API (FastAPI) | `api.tripsajao.com` | http://localhost:8001 (also proxied on every host above) |
+
+A Caddy gateway (`deploy/Caddyfile.dev`, port 8000) serves the three folders and forwards `/api`, `/media`, `/go`, `/docs` to the API, so the pages need no CORS or base-URL settings. In production use `deploy/Caddyfile` (automatic HTTPS):
+`docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build` with `DOMAIN`, `ACME_EMAIL`, `COOKIE_SECURE=true` in `.env`. DNS: A records for `@`, `www`, `business`, `app`, `api` pointing at the server. Set `PLATFORM_ALLOW` to limit `/platform/` to your own IP addresses.
+
+## Marketplace (tripsajao.com)
+Agencies opt in under **Trip Sajao marketplace** in their console (they also say where guests send money); the super admin approves under **Marketplace** and sets the fee percent. Only approved agencies appear. A guest holds a room or seats for 30 minutes, pays the agency by hand, uploads a screenshot and sends the details; the agency confirms in its Bookings or Event bookings. The fee is the fee percent of the money the agency has confirmed (it falls back to zero if the booking is cancelled). The super admin raises claims for unclaimed fees and marks them paid when the agency settles. Public API: `/api/v1/public/market/...`. Check with `scripts/smoke_market.py`.
+
 ## Run (Docker, step by step)
 1. Copy `.env.example` to `.env` (it is a hidden file: in a terminal run `ls -a`). Put a key in `COOKIE_ENCRYPTION_KEY`:
    `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
@@ -12,7 +26,7 @@ FastAPI + PostgreSQL (RLS) + Redis + Celery. Resorts, hotels, houseboats, partne
 6. Optional demo data: `docker compose exec api python -m scripts.seed_demo --domain demo.example --email you@demo.example --password 'Str0ng-Passw0rd!'`
 7. Open **http://localhost:8000/admin/** and sign in (business domain `demo.example`). API docs: http://localhost:8000/docs
 
-The admin console is plain HTML/JS in `app/static/admin` (no Node or build step). Partners sign in on the same page with the "Partner" toggle.
+The admin console is plain HTML/JS in `sites/app/admin` (no Node or build step). Partners sign in on the same page with the "Partner" toggle.
 
 Without Docker for the app: install `requirements.txt`, run `alembic upgrade head`, `uvicorn app.main:app --reload`; settings are read from `.env` automatically. Workers: `celery -A app.workers.celery_app.celery_app worker -l info`, `... beat -l info`, `python -m app.workers.hold_listener`. Checks: `pytest`, and with the API running `python -m scripts.smoke_test --domain ... --email ... --password ...`.
 
@@ -62,14 +76,14 @@ Any business account can sell rooms of other businesses; there is no separate ac
 - Access: standard staff can see events; vendors and budgets (internal costs) are given per person under Team. Database changes: migrations `0008_events_vendors_budgets` and `0009_trip_details`.
 
 ## Marketing website
-The public website for the product is served at `/` (files in `app/static/site/`). It is bilingual (English and Bengali, with a switch), has an animated header, a "Who gets what" section for owners, partners, resellers and developers, and links to `/register/` and `/admin/`. Edit the words in the `D` table at the top of `site.js`; the page layout is in `index.html` and `site.css`.
+The public website for the product is served at `business.tripsajao.com` (files in `sites/business/`). It is bilingual (English and Bengali, with a switch), has an animated header, a "Who gets what" section for owners, partners, resellers and developers, and links to `/register/` and `/admin/`. Edit the words in the `D` table at the top of `site.js`; the page layout is in `index.html` and `site.css`.
 
 ## Languages (English and Bengali)
 The business console (`/admin`) and the registration page switch between English and Bengali with the language box at the bottom of the menu (or on the sign-in page). The choice is remembered in the browser. The super admin portal stays in English.
 
-English text is the key. Every language is one file in `app/static/admin/js/lang/` (for example `bn.js`) that maps the English text to the translation. Text with changing parts uses `{}`, or `{1}`, `{2}` to reorder them: `"Let {} sell your rooms": "{1}-কে আপনার রুম বিক্রি করতে দিন"`. Server error messages are translated by the same file.
+English text is the key. Every language is one file in `sites/app/admin/js/lang/` (for example `bn.js`) that maps the English text to the translation. Text with changing parts uses `{}`, or `{1}`, `{2}` to reorder them: `"Let {} sell your rooms": "{1}-কে আপনার রুম বিক্রি করতে দিন"`. Server error messages are translated by the same file.
 
-To add a language (say Hindi): (1) add one line to `LANGS` in `app/static/admin/js/i18n.js`; (2) copy `lang/bn.js` to `lang/hi.js` and translate the values; (3) open the console in that language and run `window.__i18nMissing()` in the browser console. It lists every text still in English. Anything not translated simply shows in English.
+To add a language (say Hindi): (1) add one line to `LANGS` in `sites/app/admin/js/i18n.js`; (2) copy `lang/bn.js` to `lang/hi.js` and translate the values; (3) open the console in that language and run `window.__i18nMissing()` in the browser console. It lists every text still in English. Anything not translated simply shows in English.
 
 Business content (property names, blog, events) is not translated by this file. That is the next step.
 
@@ -136,3 +150,6 @@ The marketing site is served by the API itself.
 * **Contact form** posts to `POST /api/v1/public/contact` (limited per address and per email, with a hidden field that catches bots). Messages appear in the platform console under **Website messages**.
 * Run `alembic upgrade head` once (migration 0011 adds the messages table).
 * Test: `PYTHONPATH=. python scripts/smoke_site.py --email <super admin> --password <password>`.
+
+## Guest confirmation messages
+When a room or event booking becomes **confirmed** (the business pressed "Money received" / verified the payment), the guest gets an e-mail (if a real e-mail was given) and an SMS (if a phone number was given), in English and Bengali. Nothing is sent until you set `SMTP_*` and/or `SMS_URL` in `.env` (see `.env.example`), then run `docker compose up -d --build`. The SMS gateway can be any HTTP service: `SMS_URL` takes `{to}` and `{message}`; for JSON POST use `SMS_METHOD=POST` and `SMS_TOKEN`. Numbers like `017...` are sent as `88017...`. Sending runs in the background (Celery worker).

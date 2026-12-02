@@ -170,5 +170,9 @@ class EventBooking(Base):
     proofs_json: Mapped[list[Any]] = mapped_column(JSONB, **_LIST)       # uploaded screenshots not yet attached to a payment
     payments_json: Mapped[list[Any]] = mapped_column(JSONB, **_LIST)
     cancel_reason: Mapped[Optional[str]] = mapped_column(String(300))
+    source: Mapped[str] = mapped_column(String(12), nullable=False, default="DIRECT", server_default=text("'DIRECT'"))     # DIRECT | MARKETPLACE
+    platform_fee_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=0, server_default=text("0"))
+    platform_fee_amount: Mapped[Decimal] = mapped_column(Money, nullable=False, default=0, server_default=text("0"))
+    vat_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = created_col()
     updated_at: Mapped[datetime] = updated_col()

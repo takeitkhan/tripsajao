@@ -27,7 +27,7 @@ LIVE_FOR_LIST = ("ACTIVE", "PAUSED", "INVITED")
 
 
 # ------------------------------------------------------------------------------------------ agreements
-@router.get("/agreements", response_model=list[AgreementOut], summary="Agreements this business is part of (as owner and as reseller)")
+@router.get("/agreements", response_model=list[AgreementOut], summary="Agreements this business is part of (as owner and as agency partner)")
 async def list_agreements(role: str | None = Query(None, pattern="^(OWNER|RESELLER)$"), ctx: TenantContext = Depends(authorize("channel:read"))):
     rows = (await ctx.session.execute(select(ChannelAgreement).order_by(ChannelAgreement.updated_at.desc()))).scalars().all()
     out = []
@@ -41,7 +41,7 @@ async def list_agreements(role: str | None = Query(None, pattern="^(OWNER|RESELL
 async def _apply_terms(ctx: TenantContext, ag: ChannelAgreement, terms: Terms) -> None:
     s = ctx.session
     ids = {g.property_id for g in terms.properties}
-    found = set((await s.execute(select(Property.id).where(Property.tenant_id == ctx.tenant.id, Property.id.in_(ids), Property.is_active.is_(True)))).scalars())
+    found = set((await s.execute(select(Property.id).where(Property.tenant_id == ctx.tenant.id, Property.id.in_(ids), Property.is_active.is_(True), Property.is_rate_card.is_(False)))).scalars())
     if found != ids:
         raise HTTPException(422, "One of the chosen properties was not found.")
     ag.commission_type, ag.commission_value = terms.commission_type, terms.commission_value
@@ -76,7 +76,8 @@ async def request_access(body: RequestAccess, ctx: TenantContext = Depends(autho
     await ch.rate_limit(f"channel:{ctx.tenant.id}", 20, 3600)
     owner = await ch.find_business(ctx.session, body.owner_domain)
     if owner.id == ctx.tenant.id:
-        raise HTTPException(422, "You cannot sell your own rooms through a reseller agreement.")
+        raise HTTPException(422, "You cannot sell your own rooms through an agency partner agreement.")
+    wanted = await ch.check_requested(owner.id, body.property_ids)
     ag = await _existing(ctx, owner.id, ctx.tenant.id)
     if ag is not None:
         if ag.status in ("ACTIVE", "PAUSED"):
@@ -86,11 +87,11 @@ async def request_access(body: RequestAccess, ctx: TenantContext = Depends(autho
         if ag.status == "INVITED":
             raise HTTPException(409, f"{owner.name} has already invited you. Accept the invitation instead.")
         await _reset(ctx, ag)
-        ag.status, ag.initiated_by, ag.note = "REQUESTED", "RESELLER", body.note
+        ag.status, ag.initiated_by, ag.note, ag.requested_json = "REQUESTED", "RESELLER", body.note, wanted
         ag.supplier_name, ag.reseller_name = owner.name, ctx.tenant.name
     else:
         ag = ChannelAgreement(supplier_tenant_id=owner.id, reseller_tenant_id=ctx.tenant.id, supplier_name=owner.name, reseller_name=ctx.tenant.name,
-                              status="REQUESTED", initiated_by="RESELLER", note=body.note)
+                              status="REQUESTED", initiated_by="RESELLER", note=body.note, requested_json=wanted)
         ctx.session.add(ag)
     try:
         await ctx.session.flush()
@@ -133,7 +134,7 @@ def _now() -> datetime:
 
 
 @router.post("/agreements/{agreement_id}/accept", response_model=AgreementOut,
-             summary="Accept: the owner accepts a request (and sets the terms), or the reseller accepts an invitation")
+             summary="Accept: the owner accepts a request (and sets the terms), or the agency partner accepts an invitation")
 async def accept(agreement_id: UUID, body: Terms | None = None, ctx: TenantContext = Depends(authorize("channel:manage"))):
     ag = await ch.get_agreement(ctx, agreement_id)
     me = ch.side(ctx, ag)
@@ -217,7 +218,7 @@ async def properties(ctx: TenantContext = Depends(authorize("channel:read"))):
             if oc is None or not grants:
                 continue
             for p in (await oc.session.execute(select(Property).where(Property.tenant_id == oc.tenant.id, Property.id.in_(list(grants)),
-                                                                      Property.is_active.is_(True)).order_by(Property.name))).scalars():
+                                                                      Property.is_active.is_(True), Property.is_rate_card.is_(False)).order_by(Property.name))).scalars():
                 kind, value = ch.terms_for(ag, grants[p.id])
                 meta = p.metadata_json or {}
                 out.append(ChannelProperty(agreement_id=ag.id, owner=ag.supplier_name, property_id=p.id, name=p.name, type=p.type.value, location=p.location,

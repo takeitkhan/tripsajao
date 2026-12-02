@@ -1,3 +1,5 @@
+import re
+import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -13,7 +15,7 @@ from app.core.redis import get_redis
 from app.core.security import (DUMMY_HASH, create_token, decode_token, generate_api_credentials, hash_api_secret,
                                hash_password, issued_before, verify_password)
 from app.models import ChannelAgreement, ChannelCancellation, EventBooking, PlatformAudit, Partner, SupportSession, Tenant, User
-from app.schemas.auth import (ApiCredentialsOut, ApiKeyOut, ApiKeyRequest, ChangePassword, LoginRequest, MeOut, RefreshRequest, SupportExchange, SupportToken,
+from app.schemas.auth import (ApiCredentialsOut, PublicKeyRequest, ApiKeyOut, ApiKeyRequest, ChangePassword, LoginRequest, MeOut, RefreshRequest, SupportExchange, SupportToken,
                               TokenPair)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -172,17 +174,52 @@ def _check_scopes(scopes: list[str]) -> list[str]:
     return sorted(set(scopes))
 
 
+def _creds(t) -> ApiCredentialsOut:
+    return ApiCredentialsOut(api_key=t.api_key, scopes=list(t.api_scopes or []), has_secret=bool(t.api_secret_hash),
+                             public_key=t.public_key, site_origins=list((t.settings_json or {}).get("site_origins", [])))
+
+
+_ORIGIN = re.compile(r"^https?://[a-z0-9.-]+(:\d{1,5})?$")
+
+
+def _clean_origins(origins: list[str]) -> list[str]:
+    out = []
+    for o in origins:
+        o = o.strip().rstrip("/").lower()
+        if not _ORIGIN.match(o):
+            raise HTTPException(422, f"'{o}' is not a website address. Use the form https://www.example.com (no path, no wildcard).")
+        out.append(o)
+    return sorted(set(out))
+
+
+@router.put("/public-key", response_model=ApiCredentialsOut, summary="Create the browser-safe website key (if missing) and set which websites may use it")
+async def set_public_key(body: PublicKeyRequest, ctx: TenantContext = Depends(authorize("api_keys:manage"))):
+    t = ctx.tenant
+    if not t.public_key:
+        t.public_key = "web_" + secrets.token_urlsafe(18)
+    t.settings_json = {**(t.settings_json or {}), "site_origins": _clean_origins(body.origins)}
+    await ctx.session.flush()
+    return _creds(t)
+
+
+@router.post("/public-key/rotate", response_model=ApiCredentialsOut, summary="Replace the browser-safe key; websites using the old one stop working")
+async def rotate_public_key(ctx: TenantContext = Depends(authorize("api_keys:manage"))):
+    ctx.tenant.public_key = "web_" + secrets.token_urlsafe(18)
+    await ctx.session.flush()
+    return _creds(ctx.tenant)
+
+
 @router.get("/api-credentials", response_model=ApiCredentialsOut, summary="The current API key and its permissions (the secret is never stored in readable form)")
 async def api_credentials(ctx: TenantContext = Depends(authorize("api_keys:manage"))):
     t = ctx.tenant
-    return ApiCredentialsOut(api_key=t.api_key, scopes=list(t.api_scopes or []), has_secret=bool(t.api_secret_hash))
+    return _creds(t)
 
 
 @router.put("/api-keys/scopes", response_model=ApiCredentialsOut, summary="Change what the current key may do (key and secret stay the same)")
 async def set_api_scopes(body: ApiKeyRequest, ctx: TenantContext = Depends(authorize("api_keys:manage"))):
     ctx.tenant.api_scopes = _check_scopes(body.scopes)
     await ctx.session.flush()
-    return ApiCredentialsOut(api_key=ctx.tenant.api_key, scopes=ctx.tenant.api_scopes, has_secret=bool(ctx.tenant.api_secret_hash))
+    return _creds(ctx.tenant)
 
 
 @router.post("/api-keys/rotate-secret", response_model=ApiKeyOut, summary="Change only the secret; the key and permissions stay the same")

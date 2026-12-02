@@ -10,7 +10,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Booking, CommissionType, LedgerType, Partner, PartnerLedger, PayoutRequest, PayoutStatus
+from app.models import Booking, CommissionType, LedgerType, Partner, PartnerLedger, PayoutRequest, PayoutStatus, Tenant
 from app.services.pricing import ZERO, q
 
 
@@ -35,6 +35,9 @@ async def add_entry(session: AsyncSession, *, tenant_id: UUID, partner_id: UUID,
                           transaction_type=transaction_type, note=note)
     session.add(entry)
     await session.flush()
+    from app.services import accounting as acct          # imported here: accounting also reads the ledger models
+    tenant = await session.get(Tenant, tenant_id)
+    await acct.safely(session, f"partner ledger row {entry.id}", lambda: acct.sync_partner_row(session, tenant, entry))
     return entry
 
 

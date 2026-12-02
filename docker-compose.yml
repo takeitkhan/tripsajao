@@ -23,9 +23,20 @@ services:
       DATABASE_URL_MIGRATIONS: postgresql+asyncpg://propsaas_owner:owner_pw@db:5432/propsaas
       REDIS_URL: redis://redis:6379/0
     depends_on: [db, redis]
-    ports: ["8000:8000"]
+    ports: ["8001:8000"]      # the API itself; people use the gateway below on port 8000
     volumes:
       - media:/srv/media_store     # uploaded photos and videos survive restarts
+  gateway:
+    image: caddy:2
+    depends_on: [api]
+    ports: ["8000:80"]
+    environment:
+      API_UPSTREAM: api:8000
+    volumes:
+      - ./deploy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - ./deploy/snippets.caddy:/etc/caddy/snippets.caddy:ro
+      - ./sites:/srv/sites:ro
+      - caddy_data:/data
   worker:
     <<: *app
     command: celery -A app.workers.celery_app.celery_app worker -l info
@@ -41,3 +52,4 @@ services:
 volumes:
   pgdata:
   media:
+  caddy_data:

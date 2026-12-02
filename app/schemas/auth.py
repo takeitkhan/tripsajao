@@ -39,6 +39,12 @@ class ApiCredentialsOut(BaseModel):
     api_key: Optional[str] = None
     scopes: list[str]
     has_secret: bool = Field(description="A secret exists. It cannot be shown again; change it to get a new one.")
+    public_key: Optional[str] = Field(None, description="Browser-safe key for ready-made websites. It may sit in website code.")
+    site_origins: list[str] = Field(default_factory=list, description="Website addresses allowed to use the public key.")
+
+
+class PublicKeyRequest(BaseModel):
+    origins: list[str] = Field(default_factory=list, max_length=20, description="For example https://www.mytrips.com. https://<your domain> is always allowed.")
 
 
 class MeOut(BaseModel):
@@ -53,7 +59,7 @@ class MeOut(BaseModel):
     tenant_domain: str | None = None
     tenant_logo: str | None = Field(default=None, description="The business logo address, if one is set.")
     person_name: str | None = Field(default=None, description="Name of the signed-in person.")
-    channel: dict | None = Field(default=None, description="Reseller channel: whether this business sells for others, and how many things wait for its answer.")
+    channel: dict | None = Field(default=None, description="Agency Partner channel: whether this business sells for others, and how many things wait for its answer.")
 
 
 class ChangePassword(BaseModel):

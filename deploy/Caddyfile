@@ -1,0 +1,41 @@
+# Production gateway for Trip Sajao. Set DOMAIN=tripsajao.com in .env. Caddy gets and renews the HTTPS certificates by itself.
+#   tripsajao.com / www        the booking marketplace
+#   business.tripsajao.com     the feature website for agencies
+#   app.tripsajao.com          register, sign in, business console, partner portal, super admin (/platform/)
+#   api.tripsajao.com          the API (agencies' own websites call this)
+# Optional: PLATFORM_ALLOW="203.0.113.7 198.51.100.0/24" keeps the super admin screens to those addresses.
+{
+	email {$ACME_EMAIL}
+}
+
+import {$SNIPPETS:/etc/caddy/snippets.caddy}
+
+{$DOMAIN}, www.{$DOMAIN} {
+	encode zstd gzip
+	import api
+	import marketplace
+}
+
+business.{$DOMAIN} {
+	encode zstd gzip
+	import api
+	import business
+}
+
+app.{$DOMAIN} {
+	encode zstd gzip
+	@platform path /platform/* /api/v1/platform/*
+	@platform_denied {
+		path /platform/* /api/v1/platform/*
+		not remote_ip {$PLATFORM_ALLOW:0.0.0.0/0 ::/0}
+	}
+	respond @platform_denied "Not available from this address" 403
+	import api
+	import app
+}
+
+api.{$DOMAIN} {
+	encode zstd gzip
+	header Access-Control-Allow-Origin "*"
+	reverse_proxy {$API_UPSTREAM:api:8000}
+}
