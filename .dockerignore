@@ -1,8 +1,12 @@
-.env
 .git
+.env
+*.tgz
 __pycache__/
 *.pyc
-.pytest_cache/
 media_store/
-sites/
-deploy/
+dump.rdb
+celerybeat-schedule*
+demo_accounts.txt
+websites/
+templates/dist/
+_to_delete/

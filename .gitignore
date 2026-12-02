@@ -1,0 +1,13 @@
+.env
+*.tgz
+__pycache__/
+*.pyc
+media_store/
+dump.rdb
+celerybeat-schedule*
+demo_accounts.txt
+node_modules/
+templates/dist/
+/websites/*
+!/websites/.gitkeep
+/deploy/websites/*.caddy

@@ -1,15 +1,36 @@
 # Production overrides. Start with:
 #   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
-# .env needs: DOMAIN=tripsajao.com  ACME_EMAIL=you@tripsajao.com  COOKIE_SECURE=true  and strong passwords/secrets.
+# .env needs: DOMAIN, ACME_EMAIL, COOKIE_SECURE=true, JWT_SECRET, API_SECRET_PEPPER, COOKIE_ENCRYPTION_KEY,
+#             DB_OWNER_PW, DB_APP_PW, DB_SYSTEM_PW  (see DEPLOY.md). `!reset` is needed: a plain `ports: []` would keep the base ports open.
+x-db: &db
+  DATABASE_URL: postgresql+asyncpg://propsaas_app:${DB_APP_PW}@db:5432/propsaas
+  DATABASE_URL_SYSTEM: postgresql+asyncpg://propsaas_system:${DB_SYSTEM_PW}@db:5432/propsaas
+  DATABASE_URL_MIGRATIONS: postgresql+asyncpg://propsaas_owner:${DB_OWNER_PW}@db:5432/propsaas
 services:
-  api:
-    ports: []                    # only the gateway is public
   db:
-    ports: []
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${DB_OWNER_PW}
   redis:
-    ports: []
+    restart: unless-stopped
+    ports: !reset []
+  api:
+    restart: unless-stopped
+    ports: !reset []             # only the gateway is public
+    environment: *db
+  worker:
+    restart: unless-stopped
+    environment: *db
+  beat:
+    restart: unless-stopped
+    environment: *db
+  hold-listener:
+    restart: unless-stopped
+    environment: *db
   gateway:
-    ports: ["80:80", "443:443"]
+    restart: unless-stopped
+    ports: !override ["80:80", "443:443", "443:443/udp"]
     environment:
       DOMAIN: ${DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL}
@@ -17,5 +38,7 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/snippets.caddy:/etc/caddy/snippets.caddy:ro
+      - ./deploy/websites:/etc/caddy/websites:ro      # one small file per agency website (made by scripts/add_website.sh)
+      - ./websites:/srv/websites:ro                   # the website files themselves
       - ./sites:/srv/sites:ro
       - caddy_data:/data
