@@ -22,6 +22,7 @@ def upgrade() -> None:
         return          # fresh install: 0001 already created it (with RLS and grants)
     MediaAsset.__table__.create(bind)
     op.execute("ALTER TABLE media_assets ENABLE ROW LEVEL SECURITY")
+    op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON media_assets")
     op.execute(f"CREATE POLICY tenant_isolation ON media_assets USING (tenant_id = {TENANT_EXPR}) WITH CHECK (tenant_id = {TENANT_EXPR})")
     op.execute("""
     DO $$

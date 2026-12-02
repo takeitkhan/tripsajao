@@ -13,10 +13,11 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("tenants", sa.Column("public_key", sa.String(64), nullable=True))
-    op.create_unique_constraint("uq_tenants_public_key", "tenants", ["public_key"])
+    op.execute("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS public_key varchar(64)")
+    op.execute("ALTER TABLE tenants DROP CONSTRAINT IF EXISTS uq_tenants_public_key")
+    op.execute("ALTER TABLE tenants ADD CONSTRAINT uq_tenants_public_key UNIQUE (public_key)")
     op.execute("""
-        CREATE FUNCTION app_tenant_by_public_key(p_value text) RETURNS SETOF tenants
+        CREATE OR REPLACE FUNCTION app_tenant_by_public_key(p_value text) RETURNS SETOF tenants
         LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
         AS $$ SELECT * FROM tenants WHERE public_key = p_value AND is_active $$""")
     op.execute("""

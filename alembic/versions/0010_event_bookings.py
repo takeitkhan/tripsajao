@@ -22,6 +22,7 @@ def upgrade() -> None:
     t = "event_bookings"
     op.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
     op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {t}")
+    op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {t}")
     op.execute(f"CREATE POLICY tenant_isolation ON {t} USING (tenant_id = {ME}) WITH CHECK (tenant_id = {ME})")
     op.execute(f"""
     DO $$

@@ -24,8 +24,10 @@ def upgrade() -> None:
     # ---- Row Level Security: every tenant table isolated by app.tenant_id (set per transaction) ----
     for t in TENANT_TABLES:
         op.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
+        op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {t}")
         op.execute(f"CREATE POLICY tenant_isolation ON {t} USING (tenant_id = {TENANT_EXPR}) WITH CHECK (tenant_id = {TENANT_EXPR})")
     op.execute("ALTER TABLE tenants ENABLE ROW LEVEL SECURITY")
+    op.execute(f"DROP POLICY IF EXISTS tenant_self ON tenants")
     op.execute(f"CREATE POLICY tenant_self ON tenants USING (id = {TENANT_EXPR}) WITH CHECK (id = {TENANT_EXPR})")
     # NOTE: no FORCE RLS - the owner role (migrations, SECURITY DEFINER functions) bypasses; the app role cannot.
 
@@ -33,11 +35,11 @@ def upgrade() -> None:
     for name, arg, col in (("app_tenant_by_api_key", "text", "api_key"), ("app_tenant_by_domain", "text", "domain"),
                            ("app_tenant_by_id", "uuid", "id")):
         op.execute(f"""
-            CREATE FUNCTION {name}(p_value {arg}) RETURNS SETOF tenants
+            CREATE OR REPLACE FUNCTION {name}(p_value {arg}) RETURNS SETOF tenants
             LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
             AS $$ SELECT * FROM tenants WHERE {col} = p_value AND is_active $$""")
     op.execute("""
-        CREATE FUNCTION app_resolve_vanity(p_code text)
+        CREATE OR REPLACE FUNCTION app_resolve_vanity(p_code text)
         RETURNS TABLE (tenant_id uuid, partner_id uuid, domain text, settings_json jsonb)
         LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
         AS $$ SELECT p.tenant_id, p.id, t.domain, t.settings_json

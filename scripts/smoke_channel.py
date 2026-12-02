@@ -180,7 +180,7 @@ def main(a):
     check(r.status_code == 409, "no holds after it ended", r.text)
     check(c.get(f"{api}/bookings", headers=S).json()["total"] >= 1, "bookings stay visible after the end")
     r = c.post(f"{api}/agreements/request", headers=S, json={"owner_domain": domA})
-    check(r.status_code == 201 and r.json()["status"] == "REQUESTED" and r.json()["properties"] == [], "after ending, a new request can be made")
+    check(r.status_code == 201 and r.json()["status"] == "REQUESTED" and r.json()["properties"] == [], "after ending, a new request can be made", r.text)
     check(c.post(f"{api}/agreements/{agA}/decline", headers=A).json()["status"] == "DECLINED", "owner can decline a request")
     check(c.post(f"{api}/agreements/{agA}/withdraw", headers=S).status_code == 409, "nothing to withdraw once declined")
 

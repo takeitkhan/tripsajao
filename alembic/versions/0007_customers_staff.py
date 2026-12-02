@@ -25,6 +25,7 @@ def upgrade() -> None:
     Customer.__table__.create(bind, checkfirst=True)
     op.execute("ALTER TABLE customers ENABLE ROW LEVEL SECURITY")
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON customers")
+    op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON customers")
     op.execute(f"CREATE POLICY tenant_isolation ON customers USING (tenant_id = {ME}) WITH CHECK (tenant_id = {ME})")
     op.execute("""
     DO $$

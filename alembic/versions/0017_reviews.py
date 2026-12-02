@@ -21,6 +21,7 @@ def upgrade() -> None:
     Review.__table__.create(bind, checkfirst=True)
     op.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
     op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {t}")
+    op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {t}")
     op.execute(f"CREATE POLICY tenant_isolation ON {t} USING (tenant_id = {ME}) WITH CHECK (tenant_id = {ME})")
     for role in ("propsaas_app", "propsaas_system"):
         op.execute(f"""DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{role}') THEN GRANT SELECT, INSERT, UPDATE, DELETE ON {t} TO {role}; END IF; END $$;""")

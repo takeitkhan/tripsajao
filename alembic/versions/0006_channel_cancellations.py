@@ -20,6 +20,7 @@ def upgrade() -> None:
     ChannelCancellation.__table__.create(bind, checkfirst=True)
     op.execute("ALTER TABLE channel_cancellations ENABLE ROW LEVEL SECURITY")
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON channel_cancellations")
+    op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON channel_cancellations")
     op.execute(f"CREATE POLICY tenant_isolation ON channel_cancellations USING (tenant_id = {ME}) WITH CHECK (tenant_id = {ME})")
     op.execute("""
     DO $$

@@ -24,6 +24,7 @@ def upgrade() -> None:
     op.execute("CREATE INDEX IF NOT EXISTS ix_service_requests_tenant ON service_requests (tenant_id, created_at DESC)")
     op.execute("ALTER TABLE service_requests ENABLE ROW LEVEL SECURITY")
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON service_requests")
+    op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON service_requests")
     op.execute(f"CREATE POLICY tenant_isolation ON service_requests USING (tenant_id = {ME}) WITH CHECK (tenant_id = {ME})")
     _grant("propsaas_app", "SELECT, INSERT, UPDATE")
     _grant("propsaas_system", "SELECT, INSERT, UPDATE")

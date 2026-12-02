@@ -21,6 +21,7 @@ def upgrade() -> None:
       ADD COLUMN IF NOT EXISTS verified_note varchar(300),
       ADD COLUMN IF NOT EXISTS market_hidden boolean NOT NULL DEFAULT false,
       ADD COLUMN IF NOT EXISTS market_hidden_reason varchar(300)""")
+    op.execute("ALTER TABLE properties DROP CONSTRAINT IF EXISTS ck_properties_verified")
     op.execute("ALTER TABLE properties ADD CONSTRAINT ck_properties_verified CHECK (verified IS NULL OR verified IN ('TRIP_SAJAO','REFERRAL'))")
     op.execute("CREATE INDEX IF NOT EXISTS ix_properties_city ON properties (lower(city))")
     # Display names of the books follow the new wording

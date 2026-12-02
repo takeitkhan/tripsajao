@@ -24,8 +24,11 @@ def upgrade() -> None:
         op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
         for old in ("either_side_read", "owner_writes", "either_side_update"):
             op.execute(f"DROP POLICY IF EXISTS {old} ON {table}")
+        op.execute(f"DROP POLICY IF EXISTS either_side_read ON {table}")
         op.execute(f"CREATE POLICY either_side_read ON {table} FOR SELECT USING {BOTH}")
+        op.execute(f"DROP POLICY IF EXISTS owner_writes ON {table}")
         op.execute(f"CREATE POLICY owner_writes ON {table} FOR INSERT WITH CHECK (supplier_tenant_id = {ME})")
+    op.execute(f"DROP POLICY IF EXISTS either_side_update ON channel_settlements")
     op.execute(f"CREATE POLICY either_side_update ON channel_settlements FOR UPDATE USING {BOTH} WITH CHECK {BOTH}")
     op.execute("""
     DO $$

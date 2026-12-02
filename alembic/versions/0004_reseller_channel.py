@@ -29,12 +29,15 @@ def upgrade() -> None:
     # Each business sees only the agreements it is a side of. The reseller can never write the owner's grants.
     op.execute("ALTER TABLE channel_agreements ENABLE ROW LEVEL SECURITY")
     op.execute("DROP POLICY IF EXISTS either_side ON channel_agreements")
+    op.execute(f"DROP POLICY IF EXISTS either_side ON channel_agreements")
     op.execute(f"CREATE POLICY either_side ON channel_agreements USING (supplier_tenant_id = {ME} OR reseller_tenant_id = {ME}) "
                f"WITH CHECK (supplier_tenant_id = {ME} OR reseller_tenant_id = {ME})")
     op.execute("ALTER TABLE channel_agreement_properties ENABLE ROW LEVEL SECURITY")
     for old in ("either_side", "either_side_read", "owner_writes"):
         op.execute(f"DROP POLICY IF EXISTS {old} ON channel_agreement_properties")
+    op.execute(f"DROP POLICY IF EXISTS either_side_read ON channel_agreement_properties")
     op.execute(f"CREATE POLICY either_side_read ON channel_agreement_properties FOR SELECT USING (supplier_tenant_id = {ME} OR reseller_tenant_id = {ME})")
+    op.execute(f"DROP POLICY IF EXISTS owner_writes ON channel_agreement_properties")
     op.execute(f"CREATE POLICY owner_writes ON channel_agreement_properties FOR ALL USING (supplier_tenant_id = {ME}) WITH CHECK (supplier_tenant_id = {ME})")
     op.execute("""
     DO $$
