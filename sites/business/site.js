@@ -56,7 +56,7 @@ if (kindKey && page === 'kind') {
 /* The sign-in and register pages live on the app site. Same host family: business.X -> app.X; on plain localhost they are the same host. */
 const siteBase = (name) => /^business\./.test(location.host) ? `${location.protocol}//${name}.${location.host.slice(9)}` : '';
 const fixAppLinks = () => { document.querySelectorAll('a[data-mk]').forEach((a) => { a.href = /^business\./.test(location.host) ? siteBase('marketplace') + '/' : '/marketplace/'; }); document.querySelectorAll('a[href="/admin/"],a[href="/register/"]').forEach((a) => { a.href = siteBase('app') + a.getAttribute('href'); }); };
-const NAV = [['/resorts', 'Resorts', 'রিসোর্ট', 'resorts'], ['/hotels', 'Hotels', 'হোটেল', 'hotels'], ['/houseboats', 'Houseboats', 'হাউজবোট', 'houseboats'], ['/events', 'Events & tours', 'ইভেন্ট ও ট্যুর', 'events'],
+const NAV = [['/#how', 'How it works', 'কীভাবে কাজ করে', ''], ['/resorts', 'Resorts', 'রিসোর্ট', 'resorts'], ['/hotels', 'Hotels', 'হোটেল', 'hotels'], ['/houseboats', 'Houseboats', 'হাউজবোট', 'houseboats'], ['/events', 'Events & tours', 'ইভেন্ট ও ট্যুর', 'events'],
   ['/#features', 'Features', 'ফিচার', ''], ['/#developers', 'Developers', 'ডেভেলপার', '']];
 const navHtml = (cls) => NAV.map(([href, en, bn, k]) => `<a href="${href}"${k && k === kindKey ? ' class="on"' : ''} data-bn="${bn}">${esc(en).replace('&amp;', '&amp;')}</a>`).join('');
 $('#site-header').innerHTML = `
@@ -64,28 +64,28 @@ $('#site-header').innerHTML = `
   <a class="logo" href="/" aria-label="Trip Sajao"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 4"/><path d="M8 21c4-1 5-8 9-8s3 6 7 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="18" r="2.6" fill="currentColor"/></svg><span>Trip Sajao</span></a>
   <nav class="nav" id="nav" aria-label="Main">${navHtml()}</nav>
   <div class="top-act"><button class="lang" id="lang" type="button" aria-label="Language"><span data-l="en">EN</span><span data-l="bn">বাং</span></button>
-    <a class="link-in" href="/marketplace/" data-mk data-bn="ট্রিপ বুক করুন">Book a trip</a><a class="link-in" href="/admin/" data-bn="সাইন ইন">Sign in</a><a class="btn sm" href="/register/" data-bn="নিবন্ধন করুন">Register</a>
+    <a class="link-in" href="/marketplace/" data-mk data-bn="ট্রিপ বুক করুন">Book a trip</a><a class="link-in" href="/admin/" data-bn="সাইন-ইন">Sign in</a><a class="btn sm" href="/register/" data-bn="নিবন্ধন করুন">Register</a>
     <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></div>
 </div></header>
-<div class="sheet" id="sheet" aria-hidden="true">${navHtml()}<a class="btn" href="/register/" data-bn="আপনার ব্যবসা নিবন্ধন করুন">Register your business</a><a class="plain" href="/admin/" data-bn="সাইন ইন">Sign in</a></div>`;
+<div class="sheet" id="sheet" aria-hidden="true">${navHtml()}<a class="btn" href="/register/" data-bn="আপনার ব্যবসা নিবন্ধন করুন">Register your business</a><a class="plain" href="/admin/" data-bn="সাইন-ইন">Sign in</a></div>`;
 
 $('#site-contact').outerHTML = `
 <section class="final" id="contact"><div class="wrap final-in">
   <div><h2 data-bn="আপনার ব্যবসার কথা বলুন">Tell us about your business</h2>
-    <p class="s" data-bn="আপনি কী চালান আর কী দরকার, লিখে পাঠান। আমরা আপনার সঙ্গে যোগাযোগ করব, দাম ও পরিকল্পনা নিয়েও কথা হবে।">Tell us what you run and what you need. We will get back to you, and we can talk about plans and pricing then.</p>
+    <p class="s" data-bn="কী চালান আর কী দরকার, লিখে পাঠান। আমরা যোগাযোগ করব, দাম আর প্ল্যান নিয়েও তখন কথা হবে।">Tell us what you run and what you need. We will get back to you, and we can talk about plans and pricing then.</p>
     <div class="cta"><a class="btn big" href="/register/" data-bn="সরাসরি নিবন্ধন করুন">Or register straight away</a></div></div>
   <form class="cform" id="cform" novalidate>
     <div class="two"><label><span data-bn="আপনার নাম">Your name</span><input name="name" required maxlength="120" autocomplete="name"></label>
     <label><span data-bn="ইমেইল">Email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label></div>
-    <div class="two"><label><span data-bn="ফোন (ঐচ্ছিক)">Phone (optional)</span><input name="phone" maxlength="40" autocomplete="tel"></label>
+    <div class="two"><label><span data-bn="ফোন (না দিলেও চলবে)">Phone (optional)</span><input name="phone" maxlength="40" autocomplete="tel"></label>
     <label><span data-bn="আপনি কী চালান">What you run</span><select name="business_type"><option value="resort" data-bn="রিসোর্ট">Resort</option><option value="hotel" data-bn="হোটেল">Hotel</option><option value="houseboat" data-bn="হাউজবোট">Houseboat</option><option value="events" data-bn="ইভেন্ট বা ট্যুর">Events or tours</option><option value="agency" data-bn="ট্রাভেল এজেন্সি">Travel agency</option><option value="other" data-bn="অন্য কিছু">Something else</option></select></label></div>
     <label><span data-bn="বার্তা">Message</span><textarea name="message" required maxlength="2000"></textarea></label>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div id="cmsg" role="status" hidden></div>
     <button class="btn big" type="submit" data-bn="বার্তা পাঠান">Send message</button>
   </form></div></section>`;
-$('#site-footer').innerHTML = `<footer><div class="wrap foot"><span><b style="color:#fff">Trip Sajao</b> · <span data-bn="রিসোর্ট, হোটেল, হাউজবোট ও ইভেন্টের ব্যবস্থাপনা">Management for resorts, hotels, houseboats and events</span></span>
-<nav>${navHtml()}<a href="/admin/" data-bn="সাইন ইন">Sign in</a></nav></div></footer>`;
+$('#site-footer').innerHTML = `<footer><div class="wrap foot"><span><b style="color:#fff">Trip Sajao</b> · <span data-bn="রিসোর্ট, হোটেল, হাউজবোট ও ইভেন্টের ম্যানেজমেন্ট">Management for resorts, hotels, houseboats and events</span></span>
+<nav>${navHtml()}<a href="/admin/" data-bn="সাইন-ইন">Sign in</a></nav></div></footer>`;
 
 fixAppLinks();
 
@@ -112,10 +112,10 @@ $('#lang').addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en';
 /* ---------- the four boards ---------- */
 const ST = ['av', 'bk', 'hd', 'mt'];
 const KINDS = {
-  resort: { c: '--resort', title: ['Hill resort · Building A', 'পাহাড়ি রিসোর্ট · ভবন ক'], sub: ['15 cottages on 3 floors', '৩ তলায় ১৫টি কটেজ'], unit: ['Cottage', 'কটেজ'] },
-  hotel: { c: '--hotel', title: ['City hotel · Tower', 'শহরের হোটেল · টাওয়ার'], sub: ['30 rooms on 5 floors', '৫ তলায় ৩০টি রুম'], unit: ['Room', 'রুম'] },
+  resort: { c: '--resort', title: ['Hill resort · Building A', 'পাহাড়ি রিসোর্ট · ভবন ক'], sub: ['15 cottages on 3 floors', '৩ ফ্লোরে ১৫টি কটেজ'], unit: ['Cottage', 'কটেজ'] },
+  hotel: { c: '--hotel', title: ['City hotel · Tower', 'শহরের হোটেল · টাওয়ার'], sub: ['30 rooms on 5 floors', '৫ ফ্লোরে ৩০টি রুম'], unit: ['Room', 'রুম'] },
   houseboat: { c: '--boat', title: ['Lake houseboat', 'লেকের হাউজবোট'], sub: ['6 cabins or the whole boat', '৬টি কেবিন বা পুরো বোট'], unit: ['Cabin', 'কেবিন'] },
-  event: { c: '--event', title: ['Sajek 3-day trek', 'সাজেক ৩ দিনের ট্রেক'], sub: ['28 seats · 12 - 14 Dec', '২৮টি সিট · ১২–১৪ ডিসেম্বর'], unit: ['Seat', 'সিট'] },
+  event: { c: '--event', title: ['Sajek 3-day trek', 'সাজেক ৩ দিনের ট্রেক'], sub: ['28 seats · 12 - 14 Dec', '২৮টি আসন · ১২–১৪ ডিসেম্বর'], unit: ['Seat', 'আসন'] },
 };
 let boardKind = 'resort', cells = [], seatState = { sold: 16, held: 3, total: 28 }, ticking = null;
 function buildBoard(kind) {
@@ -133,9 +133,9 @@ function buildBoard(kind) {
     for (let i = 0; i < 6; i++) s += `<g><rect class="cell" data-i="${cells.length}" x="${74 + i * 74}" y="112" width="66" height="76" rx="9"/><text x="${107 + i * 74}" y="156" text-anchor="middle">${tr('Cabin', 'কেবিন')} ${num(i + 1)}</text></g>`, cells.push(0);
     b.innerHTML = s + '</svg>';
   } else {
-    b.innerHTML = `<div class="ev"><div class="ev-card"><b>${tr('Sajek 3-day trek', 'সাজেক ৩ দিনের ট্রেক')}</b><small>${tr('12 - 14 Dec · pickup from Dhaka', '১২–১৪ ডিসেম্বর · ঢাকা থেকে যাত্রা')}</small>
+    b.innerHTML = `<div class="ev"><div class="ev-card"><b>${tr('Sajek 3-day trek', 'সাজেক ৩ দিনের ট্রেক')}</b><small>${tr('12 - 14 Dec · pickup from Dhaka', '১২ থেকে ১৪ ডিসেম্বর · ঢাকা থেকে যাত্রা')}</small>
       <div class="seatbar"><i class="s1" id="sb1"></i><i class="s2" id="sb2"></i><i class="s3" id="sb3"></i></div><div class="seatrow"><span id="sr1"></span><span id="sr2"></span><span id="sr3"></span></div></div>
-      <div class="ev-card"><b>${tr('Customer details first', 'আগে গ্রাহকের তথ্য')}</b><small>${tr('Then a 10-minute hold, then payment with a screenshot.', 'তারপর ১০ মিনিটের হোল্ড, তারপর স্ক্রিনশটসহ পেমেন্ট।')}</small></div></div>`;
+      <div class="ev-card"><b>${tr('Customer details first', 'আগে গেস্টের তথ্য')}</b><small>${tr('Then a 10-minute hold, then payment with a screenshot.', 'তারপর ১০ মিনিটের হোল্ড, তারপর স্ক্রিনশটসহ পেমেন্ট।')}</small></div></div>`;
     seatPaint();
   }
   if (cells.length) {
@@ -157,9 +157,9 @@ function tick() {
   if (!$('#board') || document.hidden) return;
   if (boardKind === 'event') {
     const s = seatState, free = s.total - s.sold - s.held, r = Math.random();
-    if (s.held > 0 && r < .45) { s.held--; s.sold++; toast('bk', tr('Payment checked: 1 seat confirmed', 'পেমেন্ট যাচাই হলো: ১টি সিট নিশ্চিত')); }
-    else if (s.held > 0 && r < .6) { s.held--; toast('av', tr('Hold ran out: the seat is free again', 'হোল্ডের সময় শেষ: সিটটি আবার ফাঁকা')); }
-    else if (free > 0) { s.held++; toast('hd', tr('1 seat held for 10 minutes', '১টি সিট ১০ মিনিটের জন্য হোল্ডে')); }
+    if (s.held > 0 && r < .45) { s.held--; s.sold++; toast('bk', tr('Payment checked: 1 seat confirmed', 'পেমেন্ট যাচাই হলো: ১টি আসন কনফার্ম')); }
+    else if (s.held > 0 && r < .6) { s.held--; toast('av', tr('Hold ran out: the seat is free again', 'হোল্ডের সময় শেষ: আসনটি আবার ফাঁকা')); }
+    else if (free > 0) { s.held++; toast('hd', tr('1 seat held for 10 minutes', '১টি আসন ১০ মিনিটের জন্য হোল্ডে')); }
     if (s.sold >= s.total - 2) s.sold = 14;
     seatPaint(); return;
   }
@@ -190,16 +190,16 @@ function runHold() {
 }
 function payAnim() {
   const shot = $('#shot'); if (!shot) return; shot.classList.remove('done'); setT(shot, 'Payment screenshot', 'পেমেন্টের স্ক্রিনশট');
-  const chip = $('#pay-chip'); chip.className = 'chip hd'; setT(chip, 'To check', 'যাচাই বাকি');
+  const chip = $('#pay-chip'); chip.className = 'chip hd'; setT(chip, 'To check', 'চেক বাকি');
   setTimeout(() => { shot.classList.add('done'); setT(shot, 'Screenshot added ✓', 'স্ক্রিনশট যোগ হয়েছে ✓'); }, 1100);
   setTimeout(() => { chip.className = 'chip av'; setT(chip, 'Confirmed', 'নিশ্চিত'); }, 2400);
 }
 
 /* ---------- code sample ---------- */
 const SNIP = {
-  curl: () => `<span class="c"># ${tr('Free rooms and prices', 'ফাঁকা রুম ও দাম')}</span>\ncurl https://your-domain/api/v1/properties \\\n  -H <span class="s">"X-API-KEY: pk_live_..."</span> \\\n  -H <span class="s">"X-API-SECRET: sk_live_..."</span>\n\n<span class="c"># ${tr('Hold event seats for 10 minutes', 'ইভেন্টের সিট ১০ মিনিট হোল্ড')}</span>\ncurl -X POST https://your-domain/api/v1/events/{id}/hold \\\n  -H <span class="s">"X-API-KEY: pk_live_..."</span> -H <span class="s">"X-API-SECRET: sk_live_..."</span> \\\n  -d <span class="s">'{"seats": 2, "customer": {...}}'</span>`,
-  js: () => `<span class="k">const</span> headers = {\n  <span class="s">'X-API-KEY'</span>: <span class="s">'pk_live_...'</span>,\n  <span class="s">'X-API-SECRET'</span>: <span class="s">'sk_live_...'</span>,\n};\n\n<span class="c">// ${tr('Free rooms and prices', 'ফাঁকা রুম ও দাম')}</span>\n<span class="k">const</span> rooms = <span class="k">await</span> fetch(<span class="s">'/api/v1/properties'</span>, { headers }).then(r => r.json());\n\n<span class="c">// ${tr('Hold event seats for 10 minutes', 'ইভেন্টের সিট ১০ মিনিট হোল্ড')}</span>\n<span class="k">await</span> fetch(<span class="s">\`/api/v1/events/\${id}/hold\`</span>, {\n  method: <span class="s">'POST'</span>, headers, body: JSON.stringify({ seats: 2, customer }),\n});`,
-  py: () => `<span class="k">import</span> httpx\n\nheaders = {<span class="s">"X-API-KEY"</span>: <span class="s">"pk_live_..."</span>, <span class="s">"X-API-SECRET"</span>: <span class="s">"sk_live_..."</span>}\n\n<span class="c"># ${tr('Free rooms and prices', 'ফাঁকা রুম ও দাম')}</span>\nrooms = httpx.get(<span class="s">"https://your-domain/api/v1/properties"</span>, headers=headers).json()\n\n<span class="c"># ${tr('Hold event seats for 10 minutes', 'ইভেন্টের সিট ১০ মিনিট হোল্ড')}</span>\nhttpx.post(f<span class="s">"https://your-domain/api/v1/events/{id}/hold"</span>,\n           headers=headers, json={<span class="s">"seats"</span>: 2, <span class="s">"customer"</span>: customer})`,
+  curl: () => `<span class="c"># ${tr('Free rooms and prices', 'ফাঁকা রুম ও দাম')}</span>\ncurl https://your-domain/api/v1/properties \\\n  -H <span class="s">"X-API-KEY: pk_live_..."</span> \\\n  -H <span class="s">"X-API-SECRET: sk_live_..."</span>\n\n<span class="c"># ${tr('Hold event seats for 10 minutes', 'ইভেন্টের আসন ১০ মিনিট হোল্ড করুন')}</span>\ncurl -X POST https://your-domain/api/v1/events/{id}/hold \\\n  -H <span class="s">"X-API-KEY: pk_live_..."</span> -H <span class="s">"X-API-SECRET: sk_live_..."</span> \\\n  -d <span class="s">'{"seats": 2, "customer": {...}}'</span>`,
+  js: () => `<span class="k">const</span> headers = {\n  <span class="s">'X-API-KEY'</span>: <span class="s">'pk_live_...'</span>,\n  <span class="s">'X-API-SECRET'</span>: <span class="s">'sk_live_...'</span>,\n};\n\n<span class="c">// ${tr('Free rooms and prices', 'ফাঁকা রুম ও দাম')}</span>\n<span class="k">const</span> rooms = <span class="k">await</span> fetch(<span class="s">'/api/v1/properties'</span>, { headers }).then(r => r.json());\n\n<span class="c">// ${tr('Hold event seats for 10 minutes', 'ইভেন্টের আসন ১০ মিনিট হোল্ড করুন')}</span>\n<span class="k">await</span> fetch(<span class="s">\`/api/v1/events/\${id}/hold\`</span>, {\n  method: <span class="s">'POST'</span>, headers, body: JSON.stringify({ seats: 2, customer }),\n});`,
+  py: () => `<span class="k">import</span> httpx\n\nheaders = {<span class="s">"X-API-KEY"</span>: <span class="s">"pk_live_..."</span>, <span class="s">"X-API-SECRET"</span>: <span class="s">"sk_live_..."</span>}\n\n<span class="c"># ${tr('Free rooms and prices', 'ফাঁকা রুম ও দাম')}</span>\nrooms = httpx.get(<span class="s">"https://your-domain/api/v1/properties"</span>, headers=headers).json()\n\n<span class="c"># ${tr('Hold event seats for 10 minutes', 'ইভেন্টের আসন ১০ মিনিট হোল্ড করুন')}</span>\nhttpx.post(f<span class="s">"https://your-domain/api/v1/events/{id}/hold"</span>,\n           headers=headers, json={<span class="s">"seats"</span>: 2, <span class="s">"customer"</span>: customer})`,
 };
 let tab = 'curl';
 const code = () => { const p = $('#cpre'); if (!p) return; p.innerHTML = SNIP[tab](); $$('#ctabs button').forEach((b) => b.classList.toggle('on', b.dataset.c === tab)); };
@@ -207,74 +207,74 @@ const code = () => { const p = $('#cpre'); if (!p) return; p.innerHTML = SNIP[ta
 /* ---------- kind pages ---------- */
 const P = (en, bn) => ({ en, bn });
 const KP = {
-  resort: { page: 'resorts', c: '--resort', title: P('Resort management | Trip Sajao', 'রিসোর্ট ব্যবস্থাপনা | Trip Sajao'), board: 'resort', live: 'resort',
-    kicker: P('For resorts', 'রিসোর্টের জন্য'), h1: P('Every cottage and duplex, live on one building grid', 'প্রতিটি কটেজ ও ডুপ্লেক্স, এক ভবনের লাইভ গ্রিডে'),
-    lead: P('See which rooms are free, held or booked across buildings and floors, and sell them without a double booking, whether the guest books on your site, through an agent or at the desk.', 'ভবন ও তলা ধরে কোন রুম ফাঁকা, হোল্ডে বা বুক করা, এক নজরে দেখুন। অতিথি আপনার সাইটে, এজেন্টের মাধ্যমে বা ডেস্কে যেভাবেই বুক করুন, ডাবল বুকিং হবে না।'),
-    checks: [P('A building grid with floors and cottage names', 'তলা ও কটেজের নামসহ ভবনের গ্রিড'), P('Weekday, weekend, holiday and season prices', 'সপ্তাহের দিন, সপ্তাহান্ত, ছুটি ও মৌসুমের দাম'), P('Advance payment with a screenshot check', 'স্ক্রিনশট যাচাইসহ অগ্রিম পেমেন্ট'), P('Agents and partners paid commission automatically', 'এজেন্ট ও পার্টনারের কমিশন নিজে থেকে হিসাব')],
-    mh: P('What a resort manager gets', 'রিসোর্ট ব্যবস্থাপক যা পান'), mp: P('The tools a resort needs on a normal Friday night.', 'একটা সাধারণ শুক্রবার রাতে রিসোর্টের যা যা দরকার।'),
-    manage: [['grid', P('A live building board', 'লাইভ ভবন বোর্ড'), P('Cottages, duplexes and rooms on a grid by floor. Green, red, yellow and grey tell you the story.', 'তলা ধরে কটেজ, ডুপ্লেক্স ও রুম গ্রিডে। সবুজ, লাল, হলুদ আর ধূসর রঙেই সব বোঝা যায়।')],
-      ['building', P('Cottages, duplexes, rooms', 'কটেজ, ডুপ্লেক্স, রুম'), P('Each unit has capacity, photos and its own amenities, like a fireplace or a hill view.', 'প্রতিটি ইউনিটের ধারণক্ষমতা, ছবি ও সুবিধা থাকে, যেমন ফায়ারপ্লেস বা পাহাড়ের দৃশ্য।')],
-      ['tag', P('Prices that follow the calendar', 'ক্যালেন্ডার ধরে দাম'), P('Weekend, Eid and winter rates, with a night-by-night price quote for any dates.', 'সপ্তাহান্ত, ঈদ ও শীতের রেট এবং যেকোনো তারিখের জন্য রাত ধরে হিসাব।')],
-      ['timer', P('No double bookings', 'ডাবল বুকিং নেই'), P('A cottage is held for 10 minutes while the guest pays, and frees itself if nothing arrives.', 'অতিথি পেমেন্ট করা পর্যন্ত কটেজ ১০ মিনিট আটকে থাকে, টাকা না এলে নিজেই ছাড়া পায়।')],
-      ['link', P('Agents and MoU partners', 'এজেন্ট ও MoU পার্টনার'), P('Each partner gets a clean short link. Their bookings and commission add up in their own ledger.', 'প্রতিটি পার্টনারের পরিষ্কার ছোট লিংক। তাদের বুকিং ও কমিশন নিজের খাতায় জমা হয়।')],
-      ['globe', P('Your own website', 'আপনার নিজের ওয়েবসাইট'), P('Rooms, prices, photos and blog come out through the API, so your site looks the way you want.', 'রুম, দাম, ছবি ও ব্লগ API দিয়ে আসে, তাই আপনার সাইট আপনার মতো দেখতে হয়।')]],
-    fh: P('How a guest books a cottage', 'অতিথি যেভাবে কটেজ বুক করেন'), fp: P('Four steps, and every one is tracked.', 'চারটি ধাপ, প্রতিটিই হিসাবে থাকে।'),
-    flow: [[P('Picks dates', 'তারিখ বাছেন'), P('Free cottages and the price for those nights appear.', 'ফাঁকা কটেজ আর ওই রাতের দাম দেখা যায়।')], [P('Cottage is held', 'কটেজ আটকে যায়'), P('Ten minutes to pay. Nobody else can take it.', 'পেমেন্টের জন্য ১০ মিনিট। আর কেউ নিতে পারে না।')], [P('Pays an advance', 'অগ্রিম পাঠান'), P('The guest adds the payment screenshot.', 'অতিথি পেমেন্টের স্ক্রিনশট যোগ করেন।')], [P('Owner confirms', 'মালিক নিশ্চিত করেন'), P('The booking is confirmed, the balance is due before check-in.', 'বুকিং নিশ্চিত হয়, বাকি টাকা চেক-ইনের আগে।')]],
-    lh: P('Resorts on the platform now', 'এখন প্ল্যাটফর্মে থাকা রিসোর্ট'), lp: P('Real listings from businesses we feature.', 'আমাদের দেখানো ব্যবসাগুলোর আসল তালিকা।') },
-  hotel: { page: 'hotels', c: '--hotel', title: P('Hotel management | Trip Sajao', 'হোটেল ব্যবস্থাপনা | Trip Sajao'), board: 'hotel', live: 'hotel',
-    kicker: P('For hotels', 'হোটেলের জন্য'), h1: P('Every room, floor by floor, always up to date', 'প্রতিটি রুম, তলা ধরে, সব সময় হালনাগাদ'),
-    lead: P('A room-number board for the front desk, daily rates that follow the season, and sales through agents and other agencies, all without a double booking.', 'ফ্রন্ট ডেস্কের জন্য রুম নম্বর অনুযায়ী বোর্ড, মৌসুম ধরে দৈনিক রেট এবং এজেন্ট ও অন্য এজেন্সির বিক্রি। কোথাও ডাবল বুকিং নেই।'),
-    checks: [P('A floor and room-number board', 'তলা ও রুম নম্বর অনুযায়ী বোর্ড'), P('Daily rates, weekends and festival seasons', 'দৈনিক রেট, সপ্তাহান্ত ও উৎসবের মৌসুম'), P('Other agencies can resell your rooms at your price', 'অন্য এজেন্সি আপনার দামেই রুম বিক্রি করতে পারে'), P('Maintenance rooms are blocked from sale', 'রক্ষণাবেক্ষণের রুম বিক্রির বাইরে থাকে')],
-    mh: P('What a hotel manager gets', 'হোটেল ব্যবস্থাপক যা পান'), mp: P('Everything at the front desk, in one console.', 'ফ্রন্ট ডেস্কের সবকিছু, এক কনসোলে।'),
-    manage: [['hotel', P('A floor-by-floor board', 'তলা ধরে বোর্ড'), P('Every room by number, with its live state for any date.', 'প্রতিটি রুম নম্বর ধরে, যেকোনো তারিখের লাইভ অবস্থাসহ।')],
+  resort: { page: 'resorts', c: '--resort', title: P('Resort management | Trip Sajao', 'রিসোর্ট ম্যানেজমেন্ট | ট্রিপ সাজাও'), board: 'resort', live: 'resort',
+    kicker: P('For resorts', 'রিসোর্টের জন্য'), h1: P('Every cottage and duplex, live on one building grid', 'প্রতিটি কটেজ আর ডুপ্লেক্স, এক ভবনের লাইভ নকশায়'),
+    lead: P('See which rooms are free, held or booked across buildings and floors, and sell them without a double booking, whether the guest books on your site, through an agent or at the desk.', 'ভবন আর তলা ধরে কোন রুম ফাঁকা, হোল্ডে বা বুক আছে, এক নজরে দেখুন। গেস্ট আপনার সাইটে, এজেন্টের মাধ্যমে বা ডেস্কে যেভাবেই বুক করুন, ডাবল বুকিং হবে না।'),
+    checks: [P('A building grid with floors and cottage names', 'তলা আর কটেজের নামসহ ভবনের নকশা'), P('Weekday, weekend, holiday and season prices', 'সপ্তাহের দিন, সপ্তাহান্ত, ছুটি আর মৌসুমের দাম'), P('Advance payment with a screenshot check', 'স্ক্রিনশট যাচাইসহ অ্যাডভান্স পেমেন্ট'), P('Agents and partners paid commission automatically', 'এজেন্ট আর পার্টনারের কমিশন নিজে থেকেই হিসাব')],
+    mh: P('What a resort manager gets', 'রিসোর্ট ম্যানেজার যা পান'), mp: P('The tools a resort needs on a normal Friday night.', 'একটা সাধারণ শুক্রবার রাতে রিসোর্টের যা যা দরকার।'),
+    manage: [['grid', P('A live building board', 'লাইভ ভবন বোর্ড'), P('Cottages, duplexes and rooms on a grid by floor. Green, red, yellow and grey tell you the story.', 'তলা অনুযায়ী কটেজ, ডুপ্লেক্স আর রুম। সবুজ, লাল, হলুদ আর ধূসর রঙেই সব বোঝা যায়।')],
+      ['building', P('Cottages, duplexes, rooms', 'কটেজ, ডুপ্লেক্স, রুম'), P('Each unit has capacity, photos and its own amenities, like a fireplace or a hill view.', 'প্রতিটি ইউনিটের ধারণক্ষমতা, ছবি আর সুবিধা থাকে, যেমন ফায়ারপ্লেস বা পাহাড়ের দৃশ্য।')],
+      ['tag', P('Prices that follow the calendar', 'ক্যালেন্ডার মেনে দাম'), P('Weekend, Eid and winter rates, with a night-by-night price quote for any dates.', 'সপ্তাহান্ত, ঈদ আর শীতের রেট, যেকোনো তারিখের জন্য রাত ধরে বিলের হিসাব।')],
+      ['timer', P('No double bookings', 'ডাবল বুকিং নেই'), P('A cottage is held for 10 minutes while the guest pays, and frees itself if nothing arrives.', 'গেস্ট পেমেন্ট করা পর্যন্ত কটেজ ১০ মিনিট হোল্ড থাকে, টাকা না এলে নিজে থেকেই ফাঁকা হয়ে যায়।')],
+      ['link', P('Agents and MoU partners', 'এজেন্ট ও MoU পার্টনার'), P('Each partner gets a clean short link. Their bookings and commission add up in their own ledger.', 'প্রতিটি পার্টনারের পরিষ্কার ছোট ইউআরএল। তাদের বুকিং আর কমিশন নিজের খাতায় জমা হয়।')],
+      ['globe', P('Your own website', 'আপনার নিজের ওয়েবসাইট'), P('Rooms, prices, photos and blog come out through the API, so your site looks the way you want.', 'রুম, দাম, ছবি আর ব্লগ API দিয়ে আসে, তাই আপনার সাইট আপনি যেভাবে চান সেভাবে দেখায়।')]],
+    fh: P('How a guest books a cottage', 'গেস্ট যেভাবে কটেজ বুক করেন'), fp: P('Four steps, and every one is tracked.', 'চারটি ধাপ, প্রতিটিই হিসাবে থাকে।'),
+    flow: [[P('Picks dates', 'তারিখ বেছে নেন'), P('Free cottages and the price for those nights appear.', 'ফাঁকা কটেজ আর সেই রাতগুলোর দাম দেখায়।')], [P('Cottage is held', 'কটেজ হোল্ড হয়'), P('Ten minutes to pay. Nobody else can take it.', 'পেমেন্টের জন্য ১০ মিনিট সময়। অন্য কেউ নিতে পারবে না।')], [P('Pays an advance', 'অ্যাডভান্স দেন'), P('The guest adds the payment screenshot.', 'গেস্ট পেমেন্টের স্ক্রিনশট যোগ করেন।')], [P('Owner confirms', 'মালিক নিশ্চিত করেন'), P('The booking is confirmed, the balance is due before check-in.', 'বুকিং নিশ্চিত হয়, বাকি টাকা চেক-ইনের আগে পরিশোধের নিয়ম।')]],
+    lh: P('Resorts on the platform now', 'ট্রিপ সাজাওতে এখন যে রিসোর্টগুলো আছে'), lp: P('Real listings from businesses we feature.', 'আমরা যে ব্যবসাগুলো দেখাই, তাদের সত্যিকারের তালিকা।') },
+  hotel: { page: 'hotels', c: '--hotel', title: P('Hotel management | Trip Sajao', 'হোটেল ম্যানেজমেন্ট | ট্রিপ সাজাও'), board: 'hotel', live: 'hotel',
+    kicker: P('For hotels', 'হোটেলের জন্য'), h1: P('Every room, floor by floor, always up to date', 'প্রতিটি রুম, তলা ধরে, সব সময় আপডেট'),
+    lead: P('A room-number board for the front desk, daily rates that follow the season, and sales through agents and other agencies, all without a double booking.', 'ফ্রন্ট ডেস্কের জন্য রুম নম্বর অনুযায়ী বোর্ড, মৌসুম মেনে দৈনিক রেট, আর এজেন্ট ও অন্য এজেন্সির মাধ্যমে বিক্রি। কোথাও ডাবল বুকিং হবে না।'),
+    checks: [P('A floor and room-number board', 'তলা আর রুম নম্বর অনুযায়ী বোর্ড'), P('Daily rates, weekends and festival seasons', 'দৈনিক রেট, সপ্তাহান্ত আর উৎসবের মৌসুম'), P('Other agencies can resell your rooms at your price', 'অন্য এজেন্সি আপনার দামেই রুম বিক্রি করতে পারে'), P('Maintenance rooms are blocked from sale', 'মেইনটেন্সের রুম বিক্রির বাইরে থাকে')],
+    mh: P('What a hotel manager gets', 'হোটেল ম্যানেজার যা পান'), mp: P('Everything at the front desk, in one console.', 'ফ্রন্ট ডেস্কের সবকিছু, এক জায়গায়।'),
+    manage: [['hotel', P('A floor-by-floor board', 'তলা ধরে বোর্ড'), P('Every room by number, with its live state for any date.', 'রুম নম্বর ধরে প্রতিটি রুম, যেকোনো তারিখের লাইভ অবস্থাসহ।')],
       ['tag', P('Daily and seasonal rates', 'দৈনিক ও মৌসুমি রেট'), P('Weekday and weekend prices, plus holiday and festival rules.', 'সপ্তাহের দিন ও সপ্তাহান্তের দাম, সঙ্গে ছুটি ও উৎসবের নিয়ম।')],
-      ['card', P('Payments and cancellations', 'পেমেন্ট ও বাতিল'), P('Full or advance payment, a screenshot check, and a cancellation with a reason.', 'পূর্ণ বা অগ্রিম পেমেন্ট, স্ক্রিনশট যাচাই এবং কারণসহ বাতিল।')],
-      ['swap', P('Agency Partner agreements', 'এজেন্সি পার্টনার চুক্তি'), P('Let another agency sell your rooms. Commission is counted per night, with clear refund rules.', 'অন্য এজেন্সিকে রুম বিক্রি করতে দিন। কমিশন প্রতি রাত ধরে, ফেরতের নিয়ম পরিষ্কার।')],
-      ['users', P('Guests and history', 'অতিথি ও ইতিহাস'), P('One profile per guest email, with every stay in one place.', 'প্রতি ইমেইলে একটি প্রোফাইল, সব থাকা এক জায়গায়।')],
-      ['shield', P('Staff roles', 'স্টাফের ভূমিকা'), P('Managers and staff see only what their role allows.', 'ম্যানেজার ও স্টাফ শুধু নিজের ভূমিকার জিনিস দেখেন।')]],
-    fh: P('How a guest books a room', 'অতিথি যেভাবে রুম বুক করেন'), fp: P('The same four steps, on your site, at the desk or through an agent.', 'একই চার ধাপ, আপনার সাইটে, ডেস্কে বা এজেন্টের মাধ্যমে।'),
-    flow: [[P('Searches', 'খোঁজেন'), P('Free rooms and the bill for those nights.', 'ফাঁকা রুম আর ওই রাতগুলোর বিল।')], [P('Room is held', 'রুম আটকে যায়'), P('Ten minutes to pay. The room is off sale for others.', 'পেমেন্টে ১০ মিনিট। অন্যদের কাছে রুম বিক্রির বাইরে।')], [P('Pays', 'পেমেন্ট করেন'), P('In full or an advance, with a screenshot.', 'পুরো বা অগ্রিম, স্ক্রিনশটসহ।')], [P('Confirmed', 'নিশ্চিত'), P('The room turns red on the board and the guest is on file.', 'বোর্ডে রুম লাল হয় আর অতিথি তালিকায় যুক্ত হন।')]],
-    lh: P('Hotels on the platform now', 'এখন প্ল্যাটফর্মে থাকা হোটেল'), lp: P('Real listings from businesses we feature.', 'আমাদের দেখানো ব্যবসাগুলোর আসল তালিকা।') },
-  houseboat: { page: 'houseboats', c: '--boat', title: P('Houseboat management | Trip Sajao', 'হাউজবোট ব্যবস্থাপনা | Trip Sajao'), board: 'houseboat', live: 'houseboat',
+      ['card', P('Payments and cancellations', 'পেমেন্ট ও বাতিল'), P('Full or advance payment, a screenshot check, and a cancellation with a reason.', 'পুরো বা অ্যাডভান্স পেমেন্ট, স্ক্রিনশট যাচাই এবং কারণসহ বাতিল।')],
+      ['swap', P('Agency Partner agreements', 'এজেন্সি পার্টনার চুক্তি'), P('Let another agency sell your rooms. Commission is counted per night, with clear refund rules.', 'অন্য এজেন্সিকে আপনার রুম বিক্রি করতে দিন। কমিশন রাত হিসাবে, টাকা ফেরতের নিয়ম স্পষ্ট।')],
+      ['users', P('Guests and history', 'গেস্ট আর ইতিহাস'), P('One profile per guest email, with every stay in one place.', 'প্রতি গেস্ট ইমেইলে একটা প্রোফাইল, সব থাকা এক জায়গায়।')],
+      ['shield', P('Staff roles', 'স্টাফের ভূমিকা'), P('Managers and staff see only what their role allows.', 'ম্যানেজার আর স্টাফ শুধু তাদের ভূমিকার অনুমতি পাওয়া জিনিস দেখেন।')]],
+    fh: P('How a guest books a room', 'গেস্ট যেভাবে রুম বুক করেন'), fp: P('The same four steps, on your site, at the desk or through an agent.', 'একই চার ধাপ, আপনার সাইটে, ডেস্কে বা এজেন্টের মাধ্যমে।'),
+    flow: [[P('Searches', 'খোঁজেন'), P('Free rooms and the bill for those nights.', 'ফাঁকা রুম আর ওই রাতগুলোর বিল।')], [P('Room is held', 'রুম হোল্ড হয়'), P('Ten minutes to pay. The room is off sale for others.', 'পেমেন্টে ১০ মিনিট। অন্যদের কাছে রুম বিক্রির বাইরে।')], [P('Pays', 'পেমেন্ট করেন'), P('In full or an advance, with a screenshot.', 'পুরো বা অ্যাডভান্স, স্ক্রিনশটসহ।')], [P('Confirmed', 'কনফার্ম'), P('The room turns red on the board and the guest is on file.', 'বোর্ডে রুম লাল হয় আর গেস্ট তালিকায় যুক্ত হন।')]],
+    lh: P('Hotels on the platform now', 'ট্রিপ সাজাওতে এখন যে হোটেলগুলো আছে'), lp: P('Real listings from businesses we feature.', 'আমরা যে ব্যবসাগুলো দেখাই, তাদের সত্যিকারের তালিকা।') },
+  houseboat: { page: 'houseboats', c: '--boat', title: P('Houseboat management | Trip Sajao', 'হাউজবোট ম্যানেজমেন্ট | ট্রিপ সাজাও'), board: 'houseboat', live: 'houseboat',
     kicker: P('For houseboats', 'হাউজবোটের জন্য'), h1: P('Sell the whole boat or one cabin, never both by mistake', 'পুরো বোট বা একটি কেবিন বিক্রি করুন, ভুল করে দুটো নয়'),
     lead: P('Cabins are drawn on the hull with their live state. A whole-boat charter blocks every cabin, and a single cabin sale leaves the rest open.', 'নৌকার আকারে কেবিনগুলো লাইভ অবস্থাসহ দেখা যায়। পুরো বোট ভাড়া হলে সব কেবিন বন্ধ, একটি কেবিন বিক্রি হলে বাকিগুলো খোলা।'),
-    checks: [P('A boat-shaped board with named cabins', 'নাম দেওয়া কেবিনসহ নৌকার আকারের বোর্ড'), P('Whole-boat charter or single cabins', 'পুরো বোট ভাড়া বা আলাদা কেবিন'), P('Seasonal prices for each cabin', 'প্রতিটি কেবিনের মৌসুমি দাম'), P('Boat, guide and driver vendors with rates', 'বোট, গাইড ও চালক ভেন্ডর, রেটসহ')],
-    mh: P('What a houseboat owner gets', 'হাউজবোট মালিক যা পান'), mp: P('Rules that match how boats are really sold.', 'নৌকা যেভাবে সত্যিই বিক্রি হয়, নিয়মগুলো তার সঙ্গে মেলে।'),
-    manage: [['boat', P('A boat-shaped board', 'নৌকার আকারের বোর্ড'), P('Each cabin sits on the hull with its name and live state.', 'প্রতিটি কেবিন নাম ও লাইভ অবস্থাসহ নৌকার ওপর বসে।')],
-      ['swap', P('Charter or cabin', 'ভাড়া বা কেবিন'), P('A whole-boat booking conflicts with every cabin, so the same night is never sold twice.', 'পুরো বোটের বুকিং সব কেবিনের সঙ্গে মেলে না, তাই একই রাত দুবার বিক্রি হয় না।')],
+    checks: [P('A boat-shaped board with named cabins', 'নাম দেওয়া কেবিনসহ বোটের নকশার বোর্ড'), P('Whole-boat charter or single cabins', 'পুরো বোট ভাড়া বা আলাদা কেবিন'), P('Seasonal prices for each cabin', 'প্রতিটি কেবিনের মৌসুমি দাম'), P('Boat, guide and driver vendors with rates', 'বোট, গাইড আর চালক ভেন্ডর, রেটসহ')],
+    mh: P('What a houseboat owner gets', 'হাউজবোট মালিক যা পান'), mp: P('Rules that match how boats are really sold.', 'বোট যেভাবে সত্যিই বিক্রি হয়, নিয়মগুলো তার সঙ্গে মেলে।'),
+    manage: [['boat', P('A boat-shaped board', 'বোটের আকারের বোর্ড'), P('Each cabin sits on the hull with its name and live state.', 'প্রতিটি কেবিন নাম আর লাইভ অবস্থাসহ বোটের ওপর বসে।')],
+      ['swap', P('Charter or cabin', 'ভাড়া বা কেবিন'), P('A whole-boat booking conflicts with every cabin, so the same night is never sold twice.', 'পুরো বোটের বুকিং সব কেবিনের সঙ্গে সংঘাত করে, তাই একই রাত দুবার বিক্রি হয় না।')],
       ['tag', P('Prices per cabin', 'কেবিন ধরে দাম'), P('Weekend, season and festival rates for the boat and for each cabin.', 'বোট ও প্রতিটি কেবিনের সপ্তাহান্ত, মৌসুম ও উৎসবের রেট।')],
-      ['clipboard', P('Vendors and budgets', 'ভেন্ডর ও বাজেট'), P('Keep boat, cook and guide rates, and budget each trip cost.', 'বোট, রাঁধুনি ও গাইডের রেট রাখুন, আর প্রতিটি ট্রিপের খরচের বাজেট করুন।')],
-      ['link', P('Agents and agency partners', 'এজেন্ট ও এজেন্সি পার্টনার'), P('Partners with short links, and agencies that resell your cabins.', 'ছোট লিংকওয়ালা পার্টনার এবং আপনার কেবিন রিসেল করা এজেন্সি।')],
-      ['image', P('Photos and videos', 'ছবি ও ভিডিও'), P('One library for the boat, the cabins and the route.', 'বোট, কেবিন ও যাত্রাপথের জন্য একটাই লাইব্রেরি।')]],
-    fh: P('How a guest books the boat', 'অতিথি যেভাবে বোট বুক করেন'), fp: P('Whole boat or a single cabin, the steps are the same.', 'পুরো বোট বা একটি কেবিন, ধাপ একই।'),
-    flow: [[P('Chooses the boat or a cabin', 'বোট বা কেবিন বাছেন'), P('Only what is really free for those nights is shown.', 'ওই রাতগুলোতে যা সত্যিই ফাঁকা, শুধু তাই দেখা যায়।')], [P('Cabin is held', 'কেবিন আটকে যায়'), P('Ten minutes to pay. The whole boat is held if that was the choice.', 'পেমেন্টে ১০ মিনিট। পুরো বোট বাছলে পুরোটাই আটকে থাকে।')], [P('Pays an advance', 'অগ্রিম পাঠান'), P('A screenshot goes with the payment.', 'পেমেন্টের সঙ্গে স্ক্রিনশট যায়।')], [P('Owner confirms', 'মালিক নিশ্চিত করেন'), P('The cabins turn red on the hull.', 'নৌকার ওপর কেবিনগুলো লাল হয়।')]],
-    lh: P('Houseboats on the platform now', 'এখন প্ল্যাটফর্মে থাকা হাউজবোট'), lp: P('Real listings from businesses we feature.', 'আমাদের দেখানো ব্যবসাগুলোর আসল তালিকা।') },
-  events: { page: 'events', c: '--event', title: P('Events and tours | Trip Sajao', 'ইভেন্ট ও ট্যুর | Trip Sajao'), board: 'event', live: 'events',
-    kicker: P('For events and tours', 'ইভেন্ট ও ট্যুরের জন্য'), h1: P('Dated trips and events, with seats that never oversell', 'তারিখভিত্তিক ট্যুর ও ইভেন্ট, যার সিট কখনও বেশি বিক্রি হয় না'),
-    lead: P('Turn a package into a dated event, set the seats, and take bookings. A seat is held for 10 minutes, the guest pays with a screenshot, and your partners earn commission.', 'প্যাকেজ থেকে তারিখসহ ইভেন্ট বানান, সিট ঠিক করুন, বুকিং নিন। সিট ১০ মিনিট আটকে থাকে, অতিথি স্ক্রিনশটসহ পেমেন্ট করেন, আর আপনার পার্টনাররা কমিশন পান।'),
-    checks: [P('Seat limits counted live, last seat included', 'সিট সীমা লাইভ গোনা হয়, শেষ সিটও'), P('Customer details first, then payment on a second page', 'আগে গ্রাহকের তথ্য, তারপর দ্বিতীয় পাতায় পেমেন্ট'), P('Itinerary, transport, what to bring and health rules', 'যাত্রাপথ, পরিবহন, কী আনতে হবে ও স্বাস্থ্যবিধি'), P('Partner commission per seat or by percent', 'প্রতি সিটে বা শতাংশে পার্টনারের কমিশন')],
-    mh: P('What an event organiser gets', 'ইভেন্ট আয়োজক যা পান'), mp: P('From the package to the last seat on the bus.', 'প্যাকেজ থেকে বাসের শেষ সিট পর্যন্ত।'),
-    manage: [['clipboard', P('Packages and events', 'প্যাকেজ ও ইভেন্ট'), P('Write a package once, then make as many dated events from it as you like.', 'একবার প্যাকেজ লিখুন, তা থেকে যত খুশি তারিখওয়ালা ইভেন্ট বানান।')],
-      ['ticket', P('Seats and holds', 'সিট ও হোল্ড'), P('The event is locked while seats are held, so the last seat cannot be sold twice.', 'সিট হোল্ড করার সময় ইভেন্ট লক থাকে, তাই শেষ সিট দুবার বিক্রি হয় না।')],
-      ['card', P('Manual payments, checked', 'ম্যানুয়াল পেমেন্ট, যাচাইসহ'), P('Guests attach a screenshot. You verify or reject each payment.', 'অতিথি স্ক্রিনশট যোগ করেন। আপনি প্রতিটি পেমেন্ট যাচাই বা বাতিল করেন।')],
-      ['link', P('Partner commission', 'পার্টনার কমিশন'), P('Percent of the total or a flat amount per seat, reversed if the booking is cancelled.', 'মোটের শতাংশ বা প্রতি সিটে নির্দিষ্ট অঙ্ক, বুকিং বাতিল হলে তা ফেরত যায়।')],
-      ['users', P('Customers', 'গ্রাহক'), P('The same customer record across events and room bookings.', 'ইভেন্ট ও রুম বুকিং জুড়ে একই গ্রাহক রেকর্ড।')],
+      ['clipboard', P('Vendors and budgets', 'ভেন্ডর ও বাজেট'), P('Keep boat, cook and guide rates, and budget each trip cost.', 'বোট, রাঁধুনি আর গাইডের রেট রাখুন, আর প্রতিটি ট্রিপের খরচের বাজেট করুন।')],
+      ['link', P('Agents and agency partners', 'এজেন্ট ও এজেন্সি পার্টনার'), P('Partners with short links, and agencies that resell your cabins.', 'ছোট ইউআরএলওয়ালা পার্টনার এবং আপনার কেবিন বিক্রি করা এজেন্সি।')],
+      ['image', P('Photos and videos', 'ছবি ও ভিডিও'), P('One library for the boat, the cabins and the route.', 'বোট, কেবিন আর যাত্রাপথের জন্য একটাই লাইব্রেরি।')]],
+    fh: P('How a guest books the boat', 'গেস্ট যেভাবে বোট বুক করেন'), fp: P('Whole boat or a single cabin, the steps are the same.', 'পুরো বোট বা একটি কেবিন, ধাপ একই।'),
+    flow: [[P('Chooses the boat or a cabin', 'বোট বা কেবিন বাছেন'), P('Only what is really free for those nights is shown.', 'ওই রাতগুলোতে যা সত্যিই ফাঁকা, শুধু তাই দেখা যায়।')], [P('Cabin is held', 'কেবিন হোল্ড হয়'), P('Ten minutes to pay. The whole boat is held if that was the choice.', 'পেমেন্টে ১০ মিনিট। পুরো বোট বাছলে পুরোটাই হোল্ড থাকে।')], [P('Pays an advance', 'অ্যাডভান্স দেন'), P('A screenshot goes with the payment.', 'পেমেন্টের সঙ্গে স্ক্রিনশট যায়।')], [P('Owner confirms', 'মালিক নিশ্চিত করেন'), P('The cabins turn red on the hull.', 'বোটের ওপর কেবিনগুলো লাল হয়।')]],
+    lh: P('Houseboats on the platform now', 'ট্রিপ সাজাওতে এখন যে হাউজবোটগুলো আছে'), lp: P('Real listings from businesses we feature.', 'আমরা যে ব্যবসাগুলো দেখাই, তাদের সত্যিকারের তালিকা।') },
+  events: { page: 'events', c: '--event', title: P('Events and tours | Trip Sajao', 'ইভেন্ট ও ট্যুর | ট্রিপ সাজাও'), board: 'event', live: 'events',
+    kicker: P('For events and tours', 'ইভেন্ট ও ট্যুরের জন্য'), h1: P('Dated trips and events, with seats that never oversell', 'তারিখভিত্তিক ট্যুর ও ইভেন্ট, যার আসন কখনো বেশি বিক্রি হয় না'),
+    lead: P('Turn a package into a dated event, set the seats, and take bookings. A seat is held for 10 minutes, the guest pays with a screenshot, and your partners earn commission.', 'প্যাকেজ থেকে তারিখসহ ইভেন্ট বানান, আসন ঠিক করুন, বুকিং নিন। আসন ১০ মিনিট হোল্ড থাকে, গেস্ট স্ক্রিনশটসহ পেমেন্ট করেন, আর আপনার পার্টনাররা কমিশন পান।'),
+    checks: [P('Seat limits counted live, last seat included', 'আসন সীমা লাইভ গোনা হয়, শেষ আসনও'), P('Customer details first, then payment on a second page', 'আগে গেস্টের তথ্য, তারপর দ্বিতীয় পাতায় পেমেন্ট'), P('Itinerary, transport, what to bring and health rules', 'ভ্রমণসূচি, পরিবহণ, কী সাথে নিতে হবে ও স্বাস্থ্যবিধি'), P('Partner commission per seat or by percent', 'প্রতি আসনে বা শতাংশে পার্টনারের কমিশন')],
+    mh: P('What an event organiser gets', 'ইভেন্ট আয়োজক যা পান'), mp: P('From the package to the last seat on the bus.', 'প্যাকেজ থেকে বাসের শেষ আসন পর্যন্ত।'),
+    manage: [['clipboard', P('Packages and events', 'প্যাকেজ ও ইভেন্ট'), P('Write a package once, then make as many dated events from it as you like.', 'একবার প্যাকেজ লিখুন, তা থেকে যত খুশি তারিখভিত্তিক ইভেন্ট বানান।')],
+      ['ticket', P('Seats and holds', 'আসন ও হোল্ড'), P('The event is locked while seats are held, so the last seat cannot be sold twice.', 'আসন হোল্ড থাকার সময় ইভেন্ট লক থাকে, তাই শেষ আসন দুবার বিক্রি হয় না।')],
+      ['card', P('Manual payments, checked', 'ম্যানুয়াল পেমেন্ট, যাচাইসহ'), P('Guests attach a screenshot. You verify or reject each payment.', 'গেস্ট স্ক্রিনশট যোগ করেন। আপনি প্রতিটি পেমেন্ট যাচাই বা বাতিল করেন।')],
+      ['link', P('Partner commission', 'পার্টনার কমিশন'), P('Percent of the total or a flat amount per seat, reversed if the booking is cancelled.', 'মোটের শতাংশ বা প্রতি আসনে নির্দিষ্ট অঙ্ক, বুকিং বাতিল হলে তা ফেরত যায়।')],
+      ['users', P('Customers', 'গেস্ট'), P('The same customer record across events and room bookings.', 'ইভেন্ট ও রুম বুকিং জুড়ে একই গেস্ট রেকর্ড।')],
       ['book', P('Vendors and budgets', 'ভেন্ডর ও বাজেট'), P('Buses, jeeps, guides and resorts with rates, and a budget for each trip.', 'বাস, জিপ, গাইড ও রিসোর্টের রেট এবং প্রতিটি ট্রিপের বাজেট।')]],
-    fh: P('How a guest books a seat', 'অতিথি যেভাবে সিট বুক করেন'), fp: P('Details first, so we can hold the seat properly.', 'আগে তথ্য, যাতে সিট ঠিকভাবে আটকানো যায়।'),
-    flow: [[P('Gives details', 'তথ্য দেন'), P('Name, contact and the number of seats.', 'নাম, যোগাযোগ ও সিটের সংখ্যা।')], [P('Seats are held', 'সিট আটকে যায়'), P('Ten minutes on the payment page.', 'পেমেন্টের পাতায় ১০ মিনিট।')], [P('Pays with a screenshot', 'স্ক্রিনশটসহ পেমেন্ট'), P('The payment goes to the organiser to check.', 'পেমেন্ট যাচাইয়ের জন্য আয়োজকের কাছে যায়।')], [P('Confirmed', 'নিশ্চিত'), P('Seats are sold and the partner is credited.', 'সিট বিক্রি হয় আর পার্টনারের হিসাবে কমিশন জমা হয়।')]],
-    lh: P('Upcoming events on the platform', 'প্ল্যাটফর্মের আসন্ন ইভেন্ট'), lp: P('Real events from businesses we feature.', 'আমাদের দেখানো ব্যবসাগুলোর আসল ইভেন্ট।') },
+    fh: P('How a guest books a seat', 'গেস্ট যেভাবে আসন বুক করেন'), fp: P('Details first, so we can hold the seat properly.', 'আগে তথ্য, যাতে আসন ঠিকভাবে হোল্ড করা যায়।'),
+    flow: [[P('Gives details', 'তথ্য দেন'), P('Name, contact and the number of seats.', 'নাম, যোগাযোগ ও আসনের সংখ্যা।')], [P('Seats are held', 'আসন হোল্ড হয়'), P('Ten minutes on the payment page.', 'পেমেন্টের পাতায় ১০ মিনিট।')], [P('Pays with a screenshot', 'স্ক্রিনশটসহ পেমেন্ট'), P('The payment goes to the organiser to check.', 'পেমেন্ট যাচাইয়ের জন্য আয়োজকের কাছে যায়।')], [P('Confirmed', 'কনফার্ম'), P('Seats are sold and the partner is credited.', 'আসন বিক্রি হয় আর পার্টনারের হিসাবে কমিশন জমা হয়।')]],
+    lh: P('Upcoming events on the platform', 'ট্রিপ সাজাওতে আসন্ন ইভেন্ট'), lp: P('Real events from businesses we feature.', 'আমরা যে ব্যবসাগুলো দেখাই, তাদের সত্যিকারের ইভেন্ট।') },
 };
 const cur = (c) => (c === 'BDT' ? '৳' : c || '');
 const fmtDate = (d) => { try { return new Date(d + 'T00:00:00').toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' }); } catch { return d; } };
 async function loadLive(k) {
   const grid = $('#l-grid'), note = $('#l-note'); if (!grid) return;
-  const empty = () => { grid.innerHTML = `<div class="empty">${esc(tr('Live listings appear here as soon as a business is featured on the platform.', 'কোনো ব্যবসাকে প্ল্যাটফর্মে দেখানো শুরু হলেই লাইভ তালিকা এখানে আসবে।'))}</div>`; note.textContent = ''; };
+  const empty = () => { grid.innerHTML = `<div class="empty">${esc(tr('Live listings appear here as soon as a business is featured on the platform.', 'কোনো ব্যবসাকে ট্রিপ সাজাওতে দেখানো শুরু হলেই লাইভ তালিকা এখানে আসবে।'))}</div>`; note.textContent = ''; };
   try {
     const r = await fetch(`/api/v1/public/showcase?kind=${KP[k].live}&limit=6`); if (!r.ok) throw new Error(r.status);
     const d = await r.json(); if (!d.items.length) return empty();
     grid.innerHTML = d.items.map((x) => {
       const img = x.image ? ` style="background-image:url('${esc(x.image)}')"` : '';
-      if (k === 'events') return `<article class="lcard"><div class="ph"${img}></div><div class="tx"><h3>${esc(x.title)}</h3><small>${esc(x.location || '')} · ${num(fmtDate(x.starts_on))} - ${num(fmtDate(x.ends_on))}</small><div class="pr">${esc(cur(x.currency))} ${num(Number(x.price).toLocaleString('en-US'))} <span>${tr('per seat', 'প্রতি সিট')}${x.seats ? ' · ' + num(x.seats) + ' ' + tr('seats', 'সিট') : ''}</span></div><small>${esc(x.business)}</small></div></article>`;
+      if (k === 'events') return `<article class="lcard"><div class="ph"${img}></div><div class="tx"><h3>${esc(x.title)}</h3><small>${esc(x.location || '')} · ${num(fmtDate(x.starts_on))} - ${num(fmtDate(x.ends_on))}</small><div class="pr">${esc(cur(x.currency))} ${num(Number(x.price).toLocaleString('en-US'))} <span>${tr('per seat', 'প্রতি আসন')}${x.seats ? ' · ' + num(x.seats) + ' ' + tr('seats', 'আসন') : ''}</span></div><small>${esc(x.business)}</small></div></article>`;
       return `<article class="lcard"><div class="ph"${img}></div><div class="tx"><h3>${esc(x.name)}</h3><small>${esc(x.location || '')}</small><div class="pr">${x.from_price ? `${tr('From', 'শুরু')} ${esc(cur(x.currency))} ${num(Number(x.from_price).toLocaleString('en-US'))} <span>${tr('per night', 'প্রতি রাত')}</span>` : ''}</div><small>${num(x.units)} ${tr('units', 'ইউনিট')} · ${esc(x.business)}</small></div></article>`;
     }).join('');
     note.textContent = tr('Shown from the platform right now. Your own website would read the same data through the API.', 'প্ল্যাটফর্ম থেকে এই মুহূর্তে দেখানো হচ্ছে। আপনার নিজের ওয়েবসাইটও API দিয়ে একই ডেটা পড়বে।');
@@ -296,6 +296,7 @@ function renderKind() {
 
 /* ---------- home pieces ---------- */
 function bindHome() {
+  bindFlow();
   const tabs = $('#stage-tabs'); if (!tabs) return; let auto = true;
   const pick = (k) => { $$('button', tabs).forEach((b) => b.setAttribute('aria-selected', b.dataset.k === k)); buildBoard(k); };
   $$('button', tabs).forEach((b) => b.addEventListener('click', () => { auto = false; pick(b.dataset.k); }));
@@ -312,12 +313,32 @@ function bindHome() {
 }
 const io2 = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); } }), { threshold: .12 });
 
+
+/* how it works: follow one booking through the engine */
+function bindFlow() {
+  const flow = $('#flow'); if (!flow) return;
+  const src = $$('.src', flow), st = $$('.st', flow), out = $$('.out', flow); let timers = [];
+  const all = [...src, ...st, ...out];
+  const reset = () => { timers.forEach(clearTimeout); timers = []; all.forEach((n) => n.classList.remove('lit', 'dim')); };
+  const outsFor = (k) => ['owner', 'guest', ...(k === 'partner' ? ['partner'] : []), ...(k === 'reseller' ? ['reseller'] : [])];
+  const play = (key) => {
+    reset(); const chosen = src.find((n) => n.dataset.src === key) || src[0], want = outsFor(chosen.dataset.src);
+    const seq = [[chosen], ...st.map((n) => [n]), out.filter((n) => want.includes(n.dataset.out))];
+    if (reduce) { seq.flat().forEach((n) => n.classList.add('lit')); return; }
+    src.forEach((n) => n !== chosen && n.classList.add('dim'));
+    seq.forEach((group, i) => timers.push(setTimeout(() => group.forEach((n) => n.classList.add('lit')), 350 + i * 750)));
+  };
+  src.forEach((b) => b.addEventListener('click', () => play(b.dataset.src)));
+  $('#flow-play').addEventListener('click', () => play(src[(src.findIndex((n) => n.classList.contains('lit')) + 1) % src.length].dataset.src));
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { play('site'); io.disconnect(); } }, { threshold: .45 }); io.observe(flow);
+}
+
 /* ---------- contact form ---------- */
 $('#cform').addEventListener('submit', async (ev) => {
   ev.preventDefault(); const f = ev.target, m = $('#cmsg'), btn = $('button[type=submit]', f);
   const body = Object.fromEntries(new FormData(f)); body.lang = lang;
   const show = (ok, en, bn) => { m.hidden = false; m.className = ok ? 'ok' : 'bad'; m.textContent = tr(en, bn); };
-  if (!body.name.trim() || !/^\S+@\S+\.\S+$/.test(body.email) || !body.message.trim()) return show(false, 'Please add your name, a valid email and a message.', 'আপনার নাম, সঠিক ইমেইল ও বার্তা দিন।');
+  if (!body.name.trim() || !/^\S+@\S+\.\S+$/.test(body.email) || !body.message.trim()) return show(false, 'Please add your name, a valid email and a message.', 'আপনার নাম, সঠিক ইমেইল আর বার্তা দিন।');
   btn.disabled = true;
   try {
     const r = await fetch('/api/v1/public/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
