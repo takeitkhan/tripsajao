@@ -76,7 +76,7 @@ async function listTab() {
       { label: 'B2B Partner', render: (p) => h('div', {}, h('b', {}, p.name), h('div', { class: 'muted' }, p.email)) },
       { label: 'Type', render: (p) => (p.partner_type === 'MOU' ? 'MoU' : 'Sales (B2B)') },
       { label: 'Commission', render: (p) => (p.account_id ? h('span', { class: 'muted' }, t('Set for each property (see Applications)')) : commissionText(p)) },
-      { label: 'Short link', render: (p) => h('div', { class: 'row' }, h('code', {}, `/go/${p.vanity_code}`), copyBtn(p.short_link, 'Copy link')) },
+      { label: 'Short link', render: (p) => h('div', { class: 'row' }, h('code', {}, `/go/${p.vanity_code}`), copyBtn(p.short_link, 'Copy link'), p.market_link ? copyBtn(p.market_link, 'Copy Trip Sajao link') : null) },
       { label: 'Status', render: (p) => badge(p.is_active ? 'PUBLISHED' : 'DRAFT', p.is_active ? 'Active' : 'Disabled') },
       { label: '', render: (p) => h('div', { class: 'actions' }, btn('Ledger', { kind: 'sm', onClick: () => openLedger(p) }), btn('Edit', { kind: 'sm', onClick: () => openPartnerModal(p, load) })) },
     ], page.items, { empty: 'No partners yet. Add one and share their short link. Bookings that follow the link are credited to them automatically.' }));

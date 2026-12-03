@@ -49,6 +49,7 @@ class PartnerOut(ORMModel):
     vanity_code: str
     is_active: bool
     short_link: str | None = None
+    market_link: str | None = None
     account_id: UUID | None = Field(default=None, description="Set when the partner signed up on the partner hub; commission is then set per property")
 
 
@@ -84,6 +85,8 @@ class PartnerDashboard(BaseModel):
     available_for_payout: Decimal
     min_payout: Decimal
     short_link: str
+    market_link: str | None = None
+    properties: list[dict] = []        # name + slug, so the partner can build a link to one property: <link>/<slug>
 
 
 class PartnerBookingOut(ORMModel):

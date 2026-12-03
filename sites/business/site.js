@@ -71,20 +71,20 @@ $('#site-header').innerHTML = `
 
 $('#site-contact').outerHTML = `
 <section class="final" id="contact"><div class="wrap final-in">
-  <div><h2 data-bn="আপনার ব্যবসার কথা বলুন">Tell us about your business</h2>
-    <p class="s" data-bn="কী চালান আর কী দরকার, লিখে পাঠান। আমরা যোগাযোগ করব, দাম আর প্ল্যান নিয়েও তখন কথা হবে।">Tell us what you run and what you need. We will get back to you, and we can talk about plans and pricing then.</p>
+  <div><h2 data-bn="আপনার ব্যবসা সম্পর্কে জানান">Tell us about your business</h2>
+    <p class="s" data-bn="আপনি কী চালান আর কী দরকার, লিখে পাঠান। আমরা যোগাযোগ করব, দাম ও পরিকল্পনা নিয়েও কথা হবে।">Tell us what you run and what you need. We will get back to you, and we can talk about plans and pricing then.</p>
     <div class="cta"><a class="btn big" href="/register/" data-bn="সরাসরি নিবন্ধন করুন">Or register straight away</a></div></div>
   <form class="cform" id="cform" novalidate>
     <div class="two"><label><span data-bn="আপনার নাম">Your name</span><input name="name" required maxlength="120" autocomplete="name"></label>
     <label><span data-bn="ইমেইল">Email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label></div>
-    <div class="two"><label><span data-bn="ফোন (না দিলেও চলবে)">Phone (optional)</span><input name="phone" maxlength="40" autocomplete="tel"></label>
-    <label><span data-bn="আপনি কী চালান">What you run</span><select name="business_type"><option value="resort" data-bn="রিসোর্ট">Resort</option><option value="hotel" data-bn="হোটেল">Hotel</option><option value="houseboat" data-bn="হাউজবোট">Houseboat</option><option value="events" data-bn="ইভেন্ট বা ট্যুর">Events or tours</option><option value="agency" data-bn="ট্রাভেল এজেন্সি">Travel agency</option><option value="other" data-bn="অন্য কিছু">Something else</option></select></label></div>
-    <label><span data-bn="বার্তা">Message</span><textarea name="message" required maxlength="2000"></textarea></label>
+    <div class="two"><label><span data-bn="ফোন (ঐচ্ছিক)">Phone (optional)</span><input name="phone" maxlength="40" autocomplete="tel"></label>
+    <label><span data-bn="আপনি কী চালান">What you run</span><select name="business_type"><option value="resort" data-bn="রিসোর্ট">Resort</option><option value="hotel" data-bn="হোটেল">Hotel</option><option value="houseboat" data-bn="হাউজবোট">Houseboat</option><option value="events" data-bn="ইভেন্ট বা ট্রিপ">Events or tours</option><option value="agency" data-bn="এজেন্সি">Travel agency</option><option value="other" data-bn="অন্যান্য">Something else</option></select></label></div>
+    <label><span data-bn="মেসেজ">Message</span><textarea name="message" required maxlength="2000"></textarea></label>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div id="cmsg" role="status" hidden></div>
-    <button class="btn big" type="submit" data-bn="বার্তা পাঠান">Send message</button>
+    <button class="btn big" type="submit" data-bn="মেসেজ পাঠান">Send message</button>
   </form></div></section>`;
-$('#site-footer').innerHTML = `<footer><div class="wrap foot"><span><b style="color:#fff">Trip Sajao</b> · <span data-bn="রিসোর্ট, হোটেল, হাউজবোট ও ইভেন্টের ম্যানেজমেন্ট">Management for resorts, hotels, houseboats and events</span></span>
+$('#site-footer').innerHTML = `<footer><div class="wrap foot"><span><b style="color:#fff">Trip Sajao</b> · <span data-bn="রিসোর্ট, হোটেল, হাউজবোট ও ইভেন্ট পরিচালনার সফটওয়্যার">Management for resorts, hotels, houseboats and events</span></span>
 <nav>${navHtml()}<a href="/admin/" data-bn="সাইন-ইন">Sign in</a></nav></div></footer>`;
 
 fixAppLinks();
@@ -338,14 +338,14 @@ $('#cform').addEventListener('submit', async (ev) => {
   ev.preventDefault(); const f = ev.target, m = $('#cmsg'), btn = $('button[type=submit]', f);
   const body = Object.fromEntries(new FormData(f)); body.lang = lang;
   const show = (ok, en, bn) => { m.hidden = false; m.className = ok ? 'ok' : 'bad'; m.textContent = tr(en, bn); };
-  if (!body.name.trim() || !/^\S+@\S+\.\S+$/.test(body.email) || !body.message.trim()) return show(false, 'Please add your name, a valid email and a message.', 'আপনার নাম, সঠিক ইমেইল আর বার্তা দিন।');
+  if (!body.name.trim() || !/^\S+@\S+\.\S+$/.test(body.email) || !body.message.trim()) return show(false, 'Please add your name, a valid email and a message.', 'আপনার নাম, সঠিক ইমেইল ও বার্তা দিন।');
   btn.disabled = true;
   try {
     const r = await fetch('/api/v1/public/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (r.status === 201) { f.reset(); show(true, 'Thank you. We have your message and will reply by email.', 'ধন্যবাদ। আপনার বার্তা পেয়েছি, ইমেইলে উত্তর দেব।'); }
+    if (r.status === 201) { f.reset(); show(true, 'Thank you. We have your message and will reply by email.', 'ধন্যবাদ। আপনার মেসেজ পেয়েছি, ইমেইলে জানাব।'); }
     else if (r.status === 429) show(false, 'Too many messages just now. Please try again in a little while.', 'এখন অনেক বার্তা এসেছে। একটু পরে আবার চেষ্টা করুন।');
-    else show(false, 'We could not send that. Please check the details and try again.', 'পাঠানো গেল না। তথ্য দেখে আবার চেষ্টা করুন।');
-  } catch { show(false, 'No connection. Please try again.', 'সংযোগ নেই। আবার চেষ্টা করুন।'); }
+    else show(false, 'We could not send that. Please check the details and try again.', 'পাঠানো যায়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।');
+  } catch { show(false, 'No connection. Please try again.', 'ইন্টারনেট সংযোগ নেই। আবার চেষ্টা করুন।'); }
   btn.disabled = false;
 });
 

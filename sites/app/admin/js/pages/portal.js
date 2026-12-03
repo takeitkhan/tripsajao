@@ -20,13 +20,28 @@ export function render() {
   return h('div', {}, pageHead('My dashboard', 'Your bookings, commission and payouts.'), portalTabs);
 }
 
+function shareBox(d) {
+  // One link per place a guest can book: the agency's own website and (when live) tripsajao.com. Add /<property> to send guests to one property.
+  const props = d.properties || [];
+  const pick = props.length ? sel([['', t('All properties')], ...props.map((p) => [p.slug, p.name])], '') : null;
+  const row = (label, base) => {
+    const code = h('span', {}, base);
+    const upd = () => { code.textContent = pick && pick.value ? `${base}/${pick.value}` : base; };
+    if (pick) pick.addEventListener('change', upd);
+    return h('div', { style: { marginTop: '10px' } }, h('div', { class: 'muted' }, t(label)),
+      h('div', { class: 'secret' }, code, btn('Copy', { onClick: () => { try { navigator.clipboard.writeText(code.textContent); toast(t('Copied.'), 'ok'); } catch (e) { /* ignore */ } } })));
+  };
+  return h('div', { class: 'callout' }, h('b', {}, t('Your short links.') + ' '), t('Guests who open one and book are credited to you for 30 days.'),
+    pick ? h('div', { style: { marginTop: '10px' } }, h('div', { class: 'muted' }, t('Send guests to')), pick) : null,
+    row('On the agency website', d.short_link), d.market_link ? row('On Trip Sajao', d.market_link) : null);
+}
+
 async function overview() {
   const d = await get('/partners/me/dashboard');
   return h('div', { class: 'stack' },
     figures([{ value: d.confirmed_bookings, label: 'Confirmed bookings' }, { value: money(d.gross_sales), label: 'Sales' }, { value: money(d.commission_earned), label: 'Commission earned' },
       { value: money(d.paid_out), label: 'Paid out' }, { value: money(d.available_for_payout), label: 'Available to withdraw' }]),
-    h('div', { class: 'callout' }, h('b', {}, 'Your short link. '), 'Guests who open it and book are credited to you for 30 days.',
-      h('div', { class: 'secret', style: { marginTop: '10px' } }, h('span', {}, d.short_link), copyBtn(d.short_link))),
+    shareBox(d),
     h('p', { class: 'muted' }, `You can request a payout once ${money(d.min_payout)} or more is available. Amounts already requested are set aside: ${money(d.reserved_for_payouts)}.`));
 }
 
@@ -130,7 +145,7 @@ async function myApplications() {
       { label: 'Property', render: (a) => h('div', {}, h('b', {}, a.property_name), h('div', { class: 'muted' }, [a.agency, a.city].filter(Boolean).join(' - '))) },
       { label: 'Status', render: (a) => badge({ APPROVED: 'ok', PENDING: 'warn', REJECTED: 'bad', WITHDRAWN: '' }[a.status], t({ APPROVED: 'Approved', PENDING: 'Waiting for the owner', REJECTED: 'Declined', WITHDRAWN: 'Withdrawn' }[a.status])) },
       { label: 'Your commission', render: (a) => (a.status === 'APPROVED' ? h('b', {}, rate(a)) : h('span', { class: 'muted' }, a.status === 'REJECTED' && a.reject_reason ? a.reject_reason : '-')) },
-      { label: 'Your link', render: (a) => (a.short_link ? h('div', { class: 'row' }, h('code', {}, a.short_link), copyBtn(a.short_link)) : h('span', { class: 'muted' }, '-')) },
+      { label: 'Your links', render: (a) => (a.short_link ? h('div', { class: 'stack' }, h('div', { class: 'row' }, h('code', {}, a.short_link), copyBtn(a.short_link)), a.market_link ? h('div', { class: 'row' }, h('code', {}, a.market_link), copyBtn(a.market_link)) : null) : h('span', { class: 'muted' }, '-')) },
       { label: 'Date', render: (a) => fmtDate(a.decided_at || a.created_at) },
       { label: '', render: (a) => (a.status === 'PENDING' ? btn('Withdraw', { onClick: async () => { await del('/partners/me/applications/' + a.id); toast(t('Application withdrawn.'), 'ok'); portalTabs.refresh(); } })
         : a.status === 'APPROVED' ? h('a', { class: 'btn primary', href: `https://${a.agency_domain}/admin/`, target: '_blank', rel: 'noopener' }, t('Open my partner portal')) : null) },

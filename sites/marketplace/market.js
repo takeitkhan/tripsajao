@@ -103,7 +103,11 @@ async function api(path, { method = 'GET', body, token, form } = {}) {
 }
 
 /* ---------------- cross-site links ---------------- */
-const siteBase = (name) => (/^marketplace\./.test(location.host) ? `${location.protocol}//${name}.${location.host.slice(12)}` : '');
+// The marketplace is the bare domain (tripsajao.com) in production, marketplace.<domain> in dev setups; the business site is business.<domain>.
+const siteBase = (name) => {
+  const host = location.host.replace(/^(marketplace|www)\./, '');
+  return /^(localhost|127\.|\[)/.test(host) || !host.includes('.') ? '' : `${location.protocol}//${name}.${host}`;
+};
 function chrome() {
   $('#nav').replaceChildren(...[['', 'All'], ['resort', 'Resorts'], ['hotel', 'Hotels'], ['houseboat', 'Houseboats'], ['events', 'Events & tours']].map(([k, l]) => h('a', { href: k ? `#/?kind=${k}` : '#/', 'data-kind': k }, t(l))));
   $('#lang').textContent = lang === 'bn' ? 'EN' : 'বাং';

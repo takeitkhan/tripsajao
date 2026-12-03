@@ -69,7 +69,8 @@ class ApplicationOut(BaseModel):
     created_at: datetime
     decided_at: datetime | None = None
     applicant: dict | None = None            # shown to the owner only
-    short_link: str | None = None            # shown to the partner once approved
+    short_link: str | None = None            # shown to the partner once approved (the agency's own website)
+    market_link: str | None = None           # the same partner on tripsajao.com, when the agency is on the marketplace
 
 
 class Approve(BaseModel):

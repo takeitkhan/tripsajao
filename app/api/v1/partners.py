@@ -4,7 +4,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from app.services.limits import enforce
 from app.core.account_deps import AccountCtx
@@ -12,6 +12,7 @@ from app.core.db import PlatformSession
 from app.models import PartnerAccount
 from app.schemas.partner_hub import ApplicationOut, ApplyBody
 from app.services.market import limit as rate_limit
+from app.core.config import settings
 from app.core.deps import TenantContext, authorize, get_or_404, paginate, persist
 from app.core.security import hash_password
 from app.models import Booking, BookingStatus, LedgerType, Partner, PartnerLedger
@@ -29,9 +30,16 @@ def short_link(ctx: TenantContext, code: str) -> str:
     return f"https://{ctx.tenant.domain}/go/{code}"
 
 
+def market_link(ctx: TenantContext, code: str) -> str | None:
+    """The same link on the marketplace host - only when this agency is live on tripsajao.com."""
+    t = ctx.tenant
+    return f"https://{settings.market_host}/go/{code}" if getattr(t, "market_slug", None) and getattr(t, "market_status", "") == "APPROVED" else None
+
+
 def _out(ctx: TenantContext, p: Partner) -> PartnerOut:
     out = PartnerOut.model_validate(p)
     out.short_link = short_link(ctx, p.vanity_code)
+    out.market_link = market_link(ctx, p.vanity_code)
     return out
 
 
@@ -129,10 +137,12 @@ async def my_dashboard(ctx: TenantContext = Depends(authorize("partner:self"))):
         PartnerLedger.partner_id == pid, PartnerLedger.transaction_type == LedgerType.PAYOUT))).scalar_one()
     reserved = await reserved_for_payouts(ctx.session, pid)
     min_payout = Decimal(str(ctx.tenant.settings_json.get("min_payout", 1000)))
+    props = [] if partner.account_id is not None else [{"name": n, "slug": sl} for n, sl in (await ctx.session.execute(text(
+        "SELECT name, slug FROM properties WHERE tenant_id = :t AND is_active AND NOT is_rate_card ORDER BY name"), {"t": ctx.tenant.id})).all()]
     return PartnerDashboard(confirmed_bookings=count, gross_sales=q(Decimal(gross)), commission_earned=credit,
                             paid_out=q(Decimal(paid_out)), ledger_balance=balance, reserved_for_payouts=reserved,
                             available_for_payout=q(balance - reserved), min_payout=min_payout,
-                            short_link=short_link(ctx, partner.vanity_code))
+                            short_link=short_link(ctx, partner.vanity_code), market_link=market_link(ctx, partner.vanity_code), properties=props)
 
 
 @router.get("/me/ledger", response_model=LedgerStatement, summary="Partner portal: ledger statement")

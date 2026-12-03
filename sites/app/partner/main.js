@@ -106,7 +106,7 @@ async function appsPage() {
       { label: 'Property', render: (a) => h('div', {}, h('b', {}, a.property_name), h('div', { class: 'muted' }, [a.agency, a.city].filter(Boolean).join(' - '))) },
       { label: 'Status', render: (a) => badge({ APPROVED: 'ok', PENDING: 'warn', REJECTED: 'bad', WITHDRAWN: '' }[a.status], t({ APPROVED: 'Approved', PENDING: 'Waiting for the owner', REJECTED: 'Declined', WITHDRAWN: 'Withdrawn' }[a.status])) },
       { label: 'Your commission', render: (a) => (a.status === 'APPROVED' ? h('b', {}, termText(a)) : h('span', { class: 'muted' }, a.status === 'REJECTED' && a.reject_reason ? a.reject_reason : '-')) },
-      { label: 'Your link', render: (a) => (a.short_link ? h('div', { class: 'row' }, h('code', {}, a.short_link), copyBtn(a.short_link)) : h('span', { class: 'muted' }, '-')) },
+      { label: 'Your links', render: (a) => (a.short_link ? h('div', { class: 'stack' }, h('div', { class: 'row' }, h('code', {}, a.short_link), copyBtn(a.short_link)), a.market_link ? h('div', { class: 'row' }, h('code', {}, a.market_link), copyBtn(a.market_link)) : null) : h('span', { class: 'muted' }, '-')) },
       { label: 'Date', render: (a) => fmtDate(a.decided_at || a.created_at) },
       { label: '', render: (a) => (a.status === 'PENDING' ? btn('Withdraw', { onClick: async () => { await del('/applications/' + a.id); toast(t('Application withdrawn.'), 'ok'); shell(); } })
         : a.status === 'APPROVED' ? h('a', { class: 'btn primary', href: `https://${a.agency_domain}/admin/`, target: '_blank', rel: 'noopener' }, t('Open my partner portal')) : null) },

@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     default_deposit_percent: int = 50
     default_min_payout: Decimal = Decimal("1000")
     public_api_base_url: str = "http://localhost:8000"
+    market_host: str = "tripsajao.com"          # the marketplace host: /go/CODE here lands on the marketplace, not the agency site
 
     media_root: str = "media_store"            # where uploaded files are kept (a Docker volume in compose)
     max_image_mb: int = 15

@@ -1,5 +1,7 @@
 """Public, unauthenticated short-link endpoint: /go/{vanity_code}[/{property_slug}].
 
+On the agency's own domain it lands on the agency website; on the marketplace host (tripsajao.com) it lands on the marketplace.
+
 Serve it on the tenant's own domain (reverse-proxy `/go/*` to this API) so the HTTP-only cookie is first-party
 for the tenant's website. The URL the visitor ends up on is clean - no query parameters."""
 import re
@@ -9,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.core.db import SessionLocal
+from app.core.db import PlatformSession, SessionLocal
 from app.core.redis import get_redis
 from app.core.security import open_referral, seal_referral
 
@@ -20,6 +22,28 @@ _SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 def _safe_path(path: str) -> str:
     return path if path.startswith("/") and not path.startswith("//") else "/"
+
+
+def _on_marketplace(request: Request) -> bool:
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].split(":")[0].lower()
+    base = settings.market_host.lower()
+    return bool(base) and host in (base, f"www.{base}")
+
+
+async def _market_target(tenant_id, slug: str | None) -> str | None:
+    """Where on the marketplace a partner link lands: the agency page, or one property / event of that agency."""
+    async with PlatformSession() as ps:
+        t = (await ps.execute(text("SELECT market_slug FROM tenants WHERE id = :t AND market_status = 'APPROVED' AND status = 'ACTIVE'"), {"t": tenant_id})).first()
+        if t is None or not t[0]:
+            return None
+        if slug is None:
+            return f"/#/a/{t[0]}"
+        pid = (await ps.execute(text("SELECT id FROM properties WHERE tenant_id = :t AND slug = :s AND is_active AND NOT market_hidden AND NOT is_rate_card"),
+                                {"t": tenant_id, "s": slug})).scalar_one_or_none()
+        if pid is not None:
+            return f"/#/p/{t[0]}/{pid}"
+        ev = (await ps.execute(text("SELECT slug FROM tour_events WHERE tenant_id = :t AND slug = :s"), {"t": tenant_id, "s": slug})).scalar_one_or_none()
+        return f"/#/e/{t[0]}/{ev}" if ev else f"/#/a/{t[0]}"
 
 
 async def _redirect(vanity_code: str, property_slug: str | None, request: Request) -> RedirectResponse:
@@ -35,7 +59,13 @@ async def _redirect(vanity_code: str, property_slug: str | None, request: Reques
         path = _safe_path(str(cfg.get("property_path_template", "/properties/{slug}")).replace("{slug}", property_slug))
     else:
         path = _safe_path(str(cfg.get("landing_path", "/")))
-    resp = RedirectResponse(f"https://{row['domain']}{path}", status_code=302)   # host comes from OUR DB -> no open redirect
+    if _on_marketplace(request):         # opened on tripsajao.com: stay there, so the cookie is bound to the host the guest books on
+        target = await _market_target(row["tenant_id"], property_slug)
+        if target is None:
+            raise HTTPException(404, "Not found")
+        resp = RedirectResponse(target, status_code=302)             # relative: same host, no open redirect
+    else:
+        resp = RedirectResponse(f"https://{row['domain']}{path}", status_code=302)   # host comes from OUR DB -> no open redirect
 
     existing = open_referral(request.cookies.get(settings.referral_cookie_name), settings.referral_cookie_days * 86400)
     keep_first = cfg.get("attribution_model") == "first_click" and existing and existing.get("t") == str(row["tenant_id"])

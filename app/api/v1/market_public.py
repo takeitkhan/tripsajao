@@ -35,6 +35,8 @@ from app.services.market_fee import market_fee_sync
 from app.services.pricing import q
 
 log = logging.getLogger(__name__)
+from app.services.attribution import resolve_partner  # noqa: E402
+
 router = APIRouter(prefix="/public/market", tags=["marketplace"])
 TOKEN = Header(None, alias="X-Booking-Token", description="The secret returned when the booking was started")
 BADGE_AT = 20        # "Reviewed by 20+ guests"
@@ -233,7 +235,8 @@ async def room_book(body: RoomBook, request: Request, ctx: TenantContext = Depen
         raise HTTPException(404, "Room not found")
     cust = CustomerInfo(name=body.name.strip(), email=guest_email(body.email, body.phone), phone=body.phone.strip(), notes=body.notes)
     req = HoldRequest(unit_id=body.unit_id, check_in=body.check_in, check_out=body.check_out, guests=body.guests, customer=cust)
-    b = await room_svc.create_hold(ctx, req, None, None, ttl=MARKET_HOLD_SECONDS)
+    partner = await resolve_partner(ctx.session, ctx.tenant.id, request, rooms_only=True)
+    b = await room_svc.create_hold(ctx, req, partner, None, ttl=MARKET_HOLD_SECONDS)
     token = secrets.token_urlsafe(24)
     b.source, b.guest_token_hash = "MARKETPLACE", _th(token)
     b.platform_fee_percent = Decimal(ctx.tenant.market_fee_percent)
@@ -339,7 +342,8 @@ async def event_book(event_slug: str, body: EventBook, request: Request, ctx: Te
     await limit(request, "book", 30, 3600)
     ev = await ev_list.one(event_slug, ctx)
     cust = EventCustomer(name=body.name.strip(), email=guest_email(body.email, body.phone), phone=body.phone.strip(), guest_names=body.guest_names, notes=body.notes)
-    b, token, ev = await ev_svc.create_hold(ctx, ev.id, body.seats, cust.model_dump(mode="json"), None, ttl=MARKET_HOLD_SECONDS)
+    partner = await resolve_partner(ctx.session, ctx.tenant.id, request)
+    b, token, ev = await ev_svc.create_hold(ctx, ev.id, body.seats, cust.model_dump(mode="json"), partner, ttl=MARKET_HOLD_SECONDS)
     b.source, b.platform_fee_percent = "MARKETPLACE", Decimal(ctx.tenant.market_fee_percent)
     await ctx.session.flush()
     await ctx.session.refresh(b)

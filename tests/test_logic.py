@@ -88,3 +88,10 @@ def test_app_boots_and_docs_generate():
     assert "bookings:create" in hold.required_scopes
     assert "curl" in hold.snippets and "X-API-KEY" in hold.snippets["curl"]
     assert TestClient(app).get("/api/v1/properties").status_code == 401   # middleware guard
+
+
+def test_marketplace_host_detection():
+    from app.api.public import _on_marketplace
+    mk = lambda h: SimpleNamespace(headers={"host": h})
+    assert _on_marketplace(mk("tripsajao.com")) and _on_marketplace(mk("www.tripsajao.com:443"))
+    assert not _on_marketplace(mk("agency.com")) and not _on_marketplace(mk("evil-tripsajao.com"))

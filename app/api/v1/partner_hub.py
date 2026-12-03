@@ -8,6 +8,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.account_deps import AccountCtx, get_account_ctx
+from app.core.config import settings
 from app.core.db import PlatformSession
 from app.core.redis import get_redis
 from app.core.security import DUMMY_HASH, create_token, decode_token, hash_password, verify_password
@@ -106,7 +107,7 @@ async def update_me(body: AccountUpdate, ctx: AccountCtx = Depends(get_account_c
 async def _mine(ctx: AccountCtx) -> list[dict]:
     rows = (await ctx.session.execute(text("""
         SELECT a.id, a.status, a.message, a.property_id, a.commission_type, a.commission_value, a.reject_reason, a.created_at, a.decided_at, a.partner_id,
-               p.name AS property_name, p.city, t.name AS agency, t.domain AS agency_domain, pr.vanity_code
+               p.name AS property_name, p.slug AS property_slug, p.city, t.name AS agency, t.domain AS agency_domain, t.market_slug, t.market_status, pr.vanity_code
         FROM partner_applications a JOIN properties p ON p.id = a.property_id JOIN tenants t ON t.id = a.tenant_id
         LEFT JOIN partners pr ON pr.id = a.partner_id
         WHERE a.account_id = :a ORDER BY a.created_at DESC"""), {"a": ctx.account.id})).mappings().all()
@@ -116,8 +117,9 @@ async def _mine(ctx: AccountCtx) -> list[dict]:
 async def _applications(ctx: AccountCtx) -> list[ApplicationOut]:
     out = []
     for r in await _mine(ctx):
-        link = f"https://{r['agency_domain']}/go/{r['vanity_code']}" if r["status"] == "APPROVED" and r["vanity_code"] else None
-        out.append(ApplicationOut(**{k: v for k, v in r.items() if k not in ("partner_id", "vanity_code")}, short_link=link))
+        link = f"https://{r['agency_domain']}/go/{r['vanity_code']}/{r['property_slug']}" if r["status"] == "APPROVED" and r["vanity_code"] else None   # straight to the approved property
+        mlink = f"https://{settings.market_host}/go/{r['vanity_code']}/{r['property_slug']}" if link and r["market_slug"] and r["market_status"] == "APPROVED" else None
+        out.append(ApplicationOut(**{k: v for k, v in r.items() if k not in ("partner_id", "vanity_code", "market_slug", "market_status", "property_slug")}, short_link=link, market_link=mlink))
     return out
 
 
